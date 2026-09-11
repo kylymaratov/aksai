@@ -1,0 +1,25 @@
+{
+  "name": "@aksai/types",
+  "version": "1.0.0",
+  "description": "Types for Aksai project",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "prepack": "rm -rf aksai-types-*.tgz && npm run build"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.6",
+    "typescript": "^5.9.0"
+  },
+  "author": "Kylym",
+  "type": "module"
+}
