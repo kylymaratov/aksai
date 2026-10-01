@@ -1,4 +1,4 @@
-export function clearTrackTitle(rawTitle: string) {
+export function normalizeTrackTitle(rawTitle: string) {
   if (!rawTitle) return "";
   return rawTitle
     .replace(/\[[^\]]*\]|\([^)]*\)/g, "")

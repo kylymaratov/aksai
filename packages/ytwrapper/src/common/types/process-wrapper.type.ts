@@ -1,14 +1,14 @@
 import { ChildProcessWithoutNullStreams } from "child_process";
 
-export interface RunInSpawnResult {
+export interface SpawnCmdResult {
   code: number;
   signal: null;
   output?: any;
 }
 
-export type Command = "yt-dlp" | "ffmpeg";
-
-export interface RunInSpawnReturn {
+export interface SpawnCmdReturn {
   child: ChildProcessWithoutNullStreams;
-  done: Promise<RunInSpawnResult>;
+  done: Promise<SpawnCmdResult>;
 }
+
+export type Command = "yt-dlp" | "ffmpeg";

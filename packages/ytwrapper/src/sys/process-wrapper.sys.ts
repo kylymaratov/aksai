@@ -1,15 +1,16 @@
 import { ChildProcessWithoutNullStreams, spawn } from "child_process";
 import {
   Command,
-  RunInSpawnResult,
-  RunInSpawnReturn,
-} from "../common/types/child-process.type";
+  SpawnCmdResult,
+  SpawnCmdReturn,
+} from "../common/types/process-wrapper.type";
+import { pipeline } from "stream/promises";
 
-export function runInSpawn(
+export function spawnCmd(
   cmd: Command,
   args: string[],
   waitDone = false,
-): RunInSpawnReturn {
+): SpawnCmdReturn {
   const child = spawn(cmd, args, {
     stdio: ["pipe", "pipe", "pipe"],
   }) as ChildProcessWithoutNullStreams;
@@ -25,7 +26,7 @@ export function runInSpawn(
     };
   }
 
-  const done = new Promise<RunInSpawnResult>((resolve, reject) => {
+  const done = new Promise<SpawnCmdResult>((resolve, reject) => {
     let output = "";
 
     child.stdout.setEncoding("utf8");
@@ -59,4 +60,22 @@ export function runInSpawn(
     child,
     done,
   };
+}
+
+export async function pipeProcess(
+  source: ReturnType<typeof spawnCmd>,
+  target: ReturnType<typeof spawnCmd>,
+) {
+  const transfer = pipeline(source.child.stdout, target.child.stdin);
+
+  try {
+    await Promise.all([transfer, source.done, target.done]);
+  } catch (err) {
+    source.child.kill();
+    target.child.kill();
+
+    await Promise.allSettled([transfer, source.done, target.done]);
+
+    throw err;
+  }
 }

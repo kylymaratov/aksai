@@ -1,6 +1,6 @@
 import { mkdir } from "fs/promises";
-import { APPNAME } from "./common/constants/main.constant";
 import { getCacheDirByName } from "./common/utils/cache-dir.util";
+import { APPNAME } from "./common/constants/global.constant";
 
 (async () => {
   try {

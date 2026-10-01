@@ -1,4 +1,4 @@
-export enum DownloadFormat {
+export enum SaveTrackFormat {
   AudioLow = "audio-low",
   AudioHigh = "audio-high",
   VideoOnlyLow = "video-only-low",
