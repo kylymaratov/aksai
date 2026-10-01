@@ -1,4 +1,4 @@
-import { Track, YtTrack } from "@aksai/types";
+import { Track, YtTrack } from "@aksai/common";
 import { isMusic } from "./detect-music.util";
 import { clearTrackTitle } from "./clear-track-title.util";
 

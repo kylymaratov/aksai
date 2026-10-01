@@ -1,4 +1,4 @@
-import { YtTrack } from "@aksai/types";
+import { YtTrack } from "@aksai/common";
 
 const CONFIG = {
   threshold: 5,

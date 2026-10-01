@@ -6,7 +6,9 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "install": "npm i -D ../../packages/types/aksai-types-1.0.0.tgz && npm i ../../packages/ytwrapper/aksai-ytwrapper-1.0.0.tgz",
+    "install": "npm run install:common && npm run install:ytwrapper",
+    "install:common": "npm i -D ../../packages/common/aksai-common-1.0.0.tgz",
+    "install:ytwrapper": "npm i ../../packages/ytwrapper/aksai-ytwrapper-1.0.0.tgz",
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -29,7 +31,7 @@
     "rxjs": "^7.8.1"
   },
   "devDependencies": {
-    "@aksai/types": "file:../../packages/types/aksai-types-1.0.0.tgz",
+    "@aksai/common": "file:../../packages/common/aksai-common-1.0.0.tgz",
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
     "@nestjs/cli": "^11.0.0",

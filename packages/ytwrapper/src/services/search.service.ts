@@ -2,7 +2,7 @@ import {
   SearchArtistsByName,
   SearchTracksByName,
 } from "../common/types/inc-params.type";
-import type { Track } from "@aksai/types";
+import type { Track } from "@aksai/common";
 import { SEARCH_TRACKS_ARGS } from "../common/constants/yt.constant";
 import { normalizeSearchTracks } from "../common/utils/normalize.util";
 import { runInSpawn } from "../wrapper/child-process.wrapper";

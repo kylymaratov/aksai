@@ -15,14 +15,14 @@
     }
   },
   "scripts": {
-    "install:types": "npm i -D ../types/aksai-types-1.0.0.tgz",
+    "install:common": "npm i -D ../common/aksai-common-1.0.0.tgz",
     "build": "rm -rf dist && tsc",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "prepack": "rm -rf aksai-ytwrapper-*.tgz && npm run build"
   },
   "author": "Kylym",
   "devDependencies": {
-    "@aksai/types": "file:../types/aksai-types-1.0.0.tgz",
+    "@aksai/common": "file:../common/aksai-common-1.0.0.tgz",
     "@types/node": "^22.20.2",
     "prettier": "^3.9.6",
     "typescript": "^5.9.0"
