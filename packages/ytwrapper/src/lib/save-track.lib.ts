@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "fs/promises";
+import { mkdir, rm, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 import { exists, getCacheDirByName } from "../common/utils/cache-dir.util";
 import { APPNAME } from "../common/constants/global.constant";
@@ -8,10 +8,14 @@ import { SaveTrackFormat } from "../common/types/save-format.type";
 import { getSaveFormat } from "../common/utils/save-track-format.util";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { SaveTrackParams } from "../common/types/incoming-params.type";
-import { createReadStream, ReadStream } from "fs";
 import { SaveTrackStatus } from "../common/types/save-status.type";
+import { SaveTrackAudioReturn } from "../common/types/save-track-return.type";
+import { getTrackInfo } from "./track-info.lib";
+import { createWriteStream } from "fs";
+import { pipeline } from "stream/promises";
+import { Track } from "@aksai/common";
 
-export const DOWNLOAD_TRACK_ARGS = (params: SaveTrackParams) => [
+const getTrackAudioArgs = (params: SaveTrackParams) => [
   "-o",
   "-",
   "--no-playlist",
@@ -26,47 +30,74 @@ export const DOWNLOAD_TRACK_ARGS = (params: SaveTrackParams) => [
 
 export async function saveAndGetTrackAudio(
   id: string,
-): Promise<{ status: SaveTrackStatus; stream: ReadStream }> {
+  track?: Track,
+): Promise<SaveTrackAudioReturn> {
   const cacheDir = getCacheDirByName(APPNAME);
-  const trackDir = join(cacheDir, id, "audio");
+  const trackDir = join(cacheDir, id);
   const completePath = join(trackDir, ".complete_audio");
   const filePath = join(trackDir, `${id}_audio.webm`);
 
-  const args = DOWNLOAD_TRACK_ARGS({
+  const args = getTrackAudioArgs({
     id,
     format: SaveTrackFormat.AudioHigh,
   });
 
   try {
+    if (!track) {
+      track = await getTrackInfo(id);
+    }
+
     if (await exists(completePath)) {
       return {
         status: SaveTrackStatus.READY,
-        stream: createReadStream(filePath),
+        filePath,
+        cached: true,
+        track,
       };
     }
 
     await mkdir(trackDir, { recursive: true });
 
-    await saveTrackAudio(id, trackDir, args);
+    const shouldConvert = track.acodec !== "opus";
+
+    await saveTrackAudio(filePath, args, shouldConvert);
 
     await writeFile(completePath, "");
 
     return {
       status: SaveTrackStatus.READY,
-      stream: createReadStream(filePath),
+      filePath,
+      cached: false,
+      track,
     };
   } catch (err) {
-    await rm(trackDir, { recursive: true, force: true });
-    throw new Error(`Failed save ${id} audio status ${SaveTrackStatus.FAILED}`);
+    await unlink(filePath).catch(() => {});
+    await unlink(completePath).catch(() => {});
+    throw new Error(`Failed save ${filePath} file | error ${err}`);
   }
 }
 
-async function saveTrackAudio(id: string, filePath: string, args: string[]) {
-  const yt = spawnCmd("yt-dlp", args);
+async function saveTrackAudio(
+  filePath: string,
+  args: string[],
+  convert = false,
+) {
+  const yt = spawnCmd("yt-dlp", args, {
+    waitDone: true,
+  });
+
+  if (!convert) {
+    await pipeline(yt.child.stdout, createWriteStream(filePath));
+
+    await yt.done;
+    return;
+  }
 
   const ffmpegArgs = [...CONVERT_TO_WEBM, filePath];
 
-  const ffmpeg = spawnCmd("ffmpeg", ffmpegArgs);
+  const ffmpeg = spawnCmd("ffmpeg", ffmpegArgs, {
+    waitDone: true,
+  });
 
   await pipeProcess(yt, ffmpeg);
 }

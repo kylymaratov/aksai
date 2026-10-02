@@ -1,16 +1,23 @@
-import { ChildProcessWithoutNullStreams, spawn } from "child_process";
+import {
+  ChildProcessWithoutNullStreams,
+  spawn,
+  SpawnOptions,
+} from "child_process";
 import {
   Command,
   SpawnCmdResult,
   SpawnCmdReturn,
+  SpawnCmdOptions,
 } from "../common/types/process-wrapper.type";
 import { pipeline } from "stream/promises";
 
 export function spawnCmd(
   cmd: Command,
   args: string[],
-  waitDone = false,
+  options: SpawnCmdOptions = {},
 ): SpawnCmdReturn {
+  const { waitDone = false, collectStdout = false } = options;
+
   const child = spawn(cmd, args, {
     stdio: ["pipe", "pipe", "pipe"],
   }) as ChildProcessWithoutNullStreams;
@@ -21,18 +28,28 @@ export function spawnCmd(
       done: Promise.resolve({
         code: 0,
         signal: null,
-        output: "",
+        stdout: "",
+        stderr: "",
       }),
     };
   }
 
   const done = new Promise<SpawnCmdResult>((resolve, reject) => {
-    let output = "";
+    let stdout = "";
+    let stderr = "";
 
-    child.stdout.setEncoding("utf8");
+    if (collectStdout) {
+      child.stdout.setEncoding("utf8");
 
-    child.stdout.on("data", (chunk: string) => {
-      output += chunk;
+      child.stdout.on("data", (chunk: string) => {
+        stdout += chunk;
+      });
+    }
+
+    child.stderr.setEncoding("utf8");
+
+    child.stderr.on("data", (chunk: string) => {
+      stderr += chunk;
     });
 
     child.once("error", reject);
@@ -44,14 +61,15 @@ export function spawnCmd(
       }
 
       if (code !== 0) {
-        reject(new Error(`Process exited with code: ${code}`));
+        reject(new Error(`Process exited with code: ${code}\n${stderr}`));
         return;
       }
 
       resolve({
         code: 0,
         signal: null,
-        output,
+        stdout,
+        stderr,
       });
     });
   });
@@ -68,14 +86,30 @@ export async function pipeProcess(
 ) {
   const transfer = pipeline(source.child.stdout, target.child.stdin);
 
-  try {
-    await Promise.all([transfer, source.done, target.done]);
-  } catch (err) {
+  const results = await Promise.allSettled([
+    transfer,
+    source.done,
+    target.done,
+  ]);
+
+  const [transferResult, sourceResult, targetResult] = results;
+
+  if (targetResult.status === "rejected") {
     source.child.kill();
     target.child.kill();
 
-    await Promise.allSettled([transfer, source.done, target.done]);
+    throw targetResult.reason;
+  }
 
-    throw err;
+  if (sourceResult.status === "rejected") {
+    target.child.kill();
+
+    throw sourceResult.reason;
+  }
+
+  if (transferResult.status === "rejected") {
+    target.child.kill();
+
+    throw transferResult.reason;
   }
 }

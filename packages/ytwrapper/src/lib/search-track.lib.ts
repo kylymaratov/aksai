@@ -4,7 +4,7 @@ import { DEFAULT_YT_ARGS } from "../common/constants/youtube.constant";
 import { spawnCmd } from "../sys/process-wrapper.sys";
 import { normalizeSearchTrack } from "../common/utils/normalize-track.util";
 
-const SEARCH_TRACK_ARGS = (params: SearchTracksByName) => [
+const getSearchTrackArgs = (params: SearchTracksByName) => [
   `ytsearch${params.limit ?? 10}:${params.query}`,
   "--simulate",
   "--flat-playlist",
@@ -18,11 +18,14 @@ export async function searchTrackByName(
   params: SearchTracksByName,
 ): Promise<Track[]> {
   try {
-    const { done } = spawnCmd("yt-dlp", SEARCH_TRACK_ARGS(params), true);
+    const { done } = spawnCmd("yt-dlp", getSearchTrackArgs(params), {
+      waitDone: true,
+      collectStdout: true,
+    });
 
-    const { output } = await done;
+    const { stdout } = await done;
 
-    const tracks = normalizeSearchTrack(output);
+    const tracks = normalizeSearchTrack(stdout);
 
     return tracks;
   } catch (error) {

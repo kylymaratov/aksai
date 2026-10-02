@@ -2,17 +2,20 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import { ListenTrackDto } from "./dto/listen-track.dto";
 import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
 import type { Request } from "express";
 import { GenerateService } from "@/modules/generate/generate.service";
 import { ConfigService } from "@nestjs/config";
-import { saveAndGetTrackAudio } from "@aksai/ytwrapper";
-import { ReadStream } from "fs";
+import { saveAndGetTrackAudio, saveAndGetTrackClip } from "@aksai/ytwrapper";
+import { createReadStream, ReadStream } from "fs";
 
 @Injectable()
 export class TrackService {
+  private readonly logger = new Logger(TrackService.name);
+
   constructor(
     private readonly generate: GenerateService,
     private readonly config: ConfigService,
@@ -25,6 +28,14 @@ export class TrackService {
 
     const signedUrl = this.generate.generateSignedUrl(eid, host, secret);
 
+    saveAndGetTrackAudio(eid).catch((err) =>
+      this.logger.error(`Download error during generation ${err}`),
+    );
+
+    saveAndGetTrackClip(eid).catch((err) => {
+      this.logger.error(`Download error during generation ${err}`);
+    });
+
     return {
       eid,
       signedUrl,
@@ -34,8 +45,10 @@ export class TrackService {
   async getTrackStream(query: ListenTrackDto): Promise<ReadStream> {
     const { eid } = query;
 
-    const { stream } = await saveAndGetTrackAudio(eid);
+    const { filePath, track } = await saveAndGetTrackAudio(eid);
 
-    return stream;
+    console.log(track);
+
+    return createReadStream(filePath);
   }
 }

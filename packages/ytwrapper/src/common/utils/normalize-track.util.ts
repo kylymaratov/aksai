@@ -21,6 +21,9 @@ export function normalizeSearchTrack(output: any): Track[] {
       thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url,
       artist: normalizeTrackTitle(artist) || "Unknown Artist",
       title: normalizeTrackTitle(title) || "Unknown Track",
+      acodec: "unknown",
+      ext: "unknown",
+      filesize: 0,
     };
   });
 }
