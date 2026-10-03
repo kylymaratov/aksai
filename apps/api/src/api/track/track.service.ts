@@ -1,9 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { ListenTrackDto } from "./dto/listen-track.dto";
 import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
 import type { Request } from "express";

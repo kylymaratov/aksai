@@ -14,6 +14,7 @@ import { getTrackInfo } from "./track-info.lib";
 import { createWriteStream } from "fs";
 import { pipeline } from "stream/promises";
 import { Track } from "@aksai/common";
+import { isMusic } from "../common/utils/detect-music.util";
 
 const getTrackAudioArgs = (params: SaveTrackParams) => [
   "-o",
@@ -46,6 +47,14 @@ export async function saveAndGetTrackAudio(
     if (!track) {
       track = await getTrackInfo(id);
     }
+
+    if (!isMusic(track))
+      return {
+        status: SaveTrackStatus.FAILED,
+        filePath: "",
+        cached: false,
+        track,
+      };
 
     if (await exists(completePath)) {
       return {

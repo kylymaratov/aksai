@@ -11,6 +11,7 @@ import { SaveTrackStatus } from "../common/types/save-status.type";
 import { SaveTrackClipReturn } from "../common/types/save-track-return.type";
 import { Track } from "@aksai/common";
 import { getTrackInfo } from "./track-info.lib";
+import { isMusic } from "../common/utils/detect-music.util";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
@@ -45,27 +46,21 @@ function getCreateClipArgs(starts: number[]) {
   return [
     "-i",
     "pipe:0",
-
     "-filter_complex",
     filterComplex,
-
     "-map",
     "[outv]",
-
     "-an",
-
     "-c:v",
     "libvpx-vp9",
     "-crf",
     "32",
     "-b:v",
     "0",
-
     "-deadline",
     "good",
     "-cpu-used",
     "4",
-
     "-f",
     "webm",
   ];
@@ -95,6 +90,13 @@ export async function saveAndGetTrackClip(
     if (!track) {
       track = await getTrackInfo(id);
     }
+
+    if (!isMusic(track))
+      return {
+        status: SaveTrackStatus.FAILED,
+        filePath: "",
+        cached: false,
+      };
 
     if (track.duration < CLIP_DURATION) {
       throw new Error(`Video ${id} is too short: ${track.duration}s`);
