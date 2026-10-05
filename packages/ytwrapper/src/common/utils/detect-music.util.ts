@@ -1,4 +1,4 @@
-import { YtTrack } from "@aksai/common";
+import { Track } from "@aksai/common";
 
 const CONFIG = {
   threshold: 5,
@@ -26,7 +26,7 @@ const CONFIG = {
 
 const toLowerStrings = (arr: unknown[] | undefined): string[] =>
   Array.isArray(arr) ? arr.map((x) => String(x).toLowerCase().trim()) : [];
-export const isMusic = (video: YtTrack | null | undefined): boolean => {
+export const detectTrack = (video: Track | null | undefined): boolean => {
   if (!video) return false;
   const title = (video.title || "").toLowerCase().trim();
   const channel = (video.channel || video.uploader || "").toLowerCase().trim();

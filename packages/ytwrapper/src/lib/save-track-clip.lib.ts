@@ -11,13 +11,15 @@ import { SaveTrackStatus } from "../common/types/save-status.type";
 import { SaveTrackClipReturn } from "../common/types/save-track-return.type";
 import { Track } from "@aksai/common";
 import { getTrackInfo } from "./track-info.lib";
-import { isMusic } from "../common/utils/detect-music.util";
+import { detectTrack } from "../common/utils/detect-music.util";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
 const CLIP_DURATION = CLIP_SEGMENT_DURATION * CLIP_SEGMENT_COUNT;
 
 const getTrackClipArgs = (params: SaveTrackParams) => [
+  "-loglevel",
+  "error",
   "-o",
   "-",
   "--no-playlist",
@@ -91,7 +93,7 @@ export async function saveAndGetTrackClip(
       track = await getTrackInfo(id);
     }
 
-    if (!isMusic(track))
+    if (!detectTrack(track))
       return {
         status: SaveTrackStatus.FAILED,
         filePath: "",

@@ -15,6 +15,7 @@ const getTrackInfoArgs = (id: string) => [
   `${BASE_YT_URL}${id}`,
   ...DEFAULT_YT_ARGS,
 ];
+
 export async function getTrackInfo(id: string): Promise<Track> {
   const { done } = spawnCmd("yt-dlp", getTrackInfoArgs(id), {
     waitDone: true,

@@ -1,5 +1,5 @@
-import { YtTrack } from "@aksai/common";
-import { isMusic } from "./detect-music.util";
+import { Track } from "@aksai/common";
+import { detectTrack } from "./detect-music.util";
 
 export function parseSearchTrackOutput(output: any): any[] {
   const data = output
@@ -13,6 +13,6 @@ export function parseSearchTrackOutput(output: any): any[] {
         return null;
       }
     })
-    .filter((item: YtTrack | null) => item !== null && isMusic(item));
+    .filter((item: Track | null) => item !== null && detectTrack(item));
   return data;
 }

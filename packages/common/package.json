@@ -1,14 +1,17 @@
 {
   "name": "@aksai/common",
   "version": "1.0.0",
-  "description": "Types for Aksai project",
+  "description": "Common package for Aksai project",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "type": "commonjs",
   "files": [
     "dist"
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js"
     }
   },
   "scripts": {
@@ -17,9 +20,9 @@
     "prepack": "rm -rf aksai-common-*.tgz && npm run build"
   },
   "devDependencies": {
+    "@types/node": "^22.20.5",
     "prettier": "^3.9.6",
     "typescript": "^5.9.0"
   },
-  "author": "Kylym",
-  "type": "module"
+  "author": "Kylym"
 }

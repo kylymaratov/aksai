@@ -1,16 +1,13 @@
 export interface Track {
   id: string;
-
   title: string;
   rawTitle: string;
   artist: string;
   thumbnail: string;
   duration: number;
-
   acodec: string;
   filesize: number | null;
   ext: string;
-
   channel?: string;
   uploader?: string;
   description?: string;

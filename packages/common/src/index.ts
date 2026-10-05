@@ -1,1 +1,1 @@
-export type * from "./track.type";
+export * from "./types/track.type";
