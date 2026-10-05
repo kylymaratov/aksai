@@ -10,11 +10,11 @@ import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { SaveTrackParams } from "../common/types/incoming-params.type";
 import { SaveTrackStatus } from "../common/types/save-status.type";
 import { SaveTrackAudioReturn } from "../common/types/save-track-return.type";
-import { getTrackInfo } from "./track-info.lib";
 import { createWriteStream } from "fs";
 import { pipeline } from "stream/promises";
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 import { detectTrack } from "../common/utils/detect-music.util";
+import { getTrackData } from "./track-data.lib";
 
 const getTrackAudioArgs = (params: SaveTrackParams) => [
   "-o",
@@ -45,7 +45,7 @@ export async function saveAndGetTrackAudio(
 
   try {
     if (!track) {
-      track = await getTrackInfo(id);
+      track = await getTrackData(id);
     }
 
     if (!detectTrack(track))

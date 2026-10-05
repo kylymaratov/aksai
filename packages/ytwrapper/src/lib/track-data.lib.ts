@@ -1,4 +1,3 @@
-import { Track } from "@aksai/common";
 import {
   BASE_YT_URL,
   DEFAULT_YT_ARGS,
@@ -6,8 +5,10 @@ import {
 import { spawnCmd } from "../sys/process-wrapper.sys";
 import { getSaveFormat } from "../common/utils/save-track-format.util";
 import { SaveTrackFormat } from "../common/types/save-format.type";
+import { Track } from "@aksai/database";
+import { normalizeTrackData } from "../common/utils/normalize-track.util";
 
-const getTrackInfoArgs = (id: string) => [
+const getTrackDataArgs = (id: string) => [
   "-f",
   getSaveFormat(SaveTrackFormat.AudioHigh),
   "--print",
@@ -16,13 +17,17 @@ const getTrackInfoArgs = (id: string) => [
   ...DEFAULT_YT_ARGS,
 ];
 
-export async function getTrackInfo(id: string): Promise<Track> {
-  const { done } = spawnCmd("yt-dlp", getTrackInfoArgs(id), {
+export async function getTrackData(id: string): Promise<Track> {
+  const { done } = spawnCmd("yt-dlp", getTrackDataArgs(id), {
     waitDone: true,
     collectStdout: true,
   });
 
   const { stdout } = await done;
 
-  return JSON.parse(stdout.trim());
+  const output = JSON.parse(stdout.trim());
+
+  const [track] = normalizeTrackData(output);
+
+  return track;
 }

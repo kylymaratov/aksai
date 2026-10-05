@@ -1,4 +1,4 @@
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 import { detectTrack } from "./detect-music.util";
 
 export function parseSearchTrackOutput(output: any): any[] {

@@ -1,9 +1,12 @@
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 import { parseSearchTrackOutput } from "./parse-spawn-output.util";
 
-export function normalizeSearchTrack(output: any): Track[] {
-  return parseSearchTrackOutput(output).map((raw) => {
+export function normalizeTrackData(output: any): Track[] {
+  const raws = Array.isArray(output) ? output : [output];
+
+  return raws.map((raw) => {
     const rawTitle = raw.title ?? "";
+
     const metaArtist = raw.artist ?? raw.creator ?? raw.uploader ?? "";
 
     const parts = rawTitle.split(/\s*[:\-–—|]\s*/);
@@ -14,15 +17,36 @@ export function normalizeSearchTrack(output: any): Track[] {
     const title = titleParts.length ? titleParts.join(" - ") : rawTitle;
 
     return {
-      id: raw.id,
-      duration: raw.duration,
-      rawTitle,
-      thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url,
-      artist: normalizeTrackTitle(artist) || "Unknown Artist",
+      eid: raw.id,
+
       title: normalizeTrackTitle(title) || "Unknown Track",
-      acodec: "unknown",
-      ext: "unknown",
-      filesize: 0,
+
+      rawTitle,
+
+      artist: normalizeTrackTitle(artist) || "Unknown Artist",
+
+      thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url ?? "",
+
+      duration: raw.duration ?? 0,
+      acodec: raw.acodec ?? "unknown",
+      filesize: raw.filesize ?? null,
+      ext: raw.ext ?? "unknown",
+
+      channel: raw.channel,
+      uploader: raw.uploader,
+      description: raw.description,
+
+      viewCount: raw.view_count,
+
+      tags: raw.tags,
+      categories: raw.categories,
+      track: raw.track,
+      album: raw.album,
+
+      channelIsVerified: raw.channel_is_verified,
+
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   });
 }

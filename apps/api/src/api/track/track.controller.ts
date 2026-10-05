@@ -51,7 +51,7 @@ export class TrackController {
 
     const range = req.headers.range;
 
-    const size = filesize || statSync(filePath).size;
+    const size = Number(filesize) || statSync(filePath).size;
 
     if (!range) {
       res.status(200);

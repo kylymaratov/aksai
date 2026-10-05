@@ -9,9 +9,9 @@ import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { SaveTrackParams } from "../common/types/incoming-params.type";
 import { SaveTrackStatus } from "../common/types/save-status.type";
 import { SaveTrackClipReturn } from "../common/types/save-track-return.type";
-import { Track } from "@aksai/common";
-import { getTrackInfo } from "./track-info.lib";
+import { getTrackData } from "./track-data.lib";
 import { detectTrack } from "../common/utils/detect-music.util";
+import { Track } from "@aksai/database";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
@@ -90,7 +90,7 @@ export async function saveAndGetTrackClip(
     }
 
     if (!track) {
-      track = await getTrackInfo(id);
+      track = await getTrackData(id);
     }
 
     if (!detectTrack(track))

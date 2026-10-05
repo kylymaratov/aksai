@@ -1,4 +1,4 @@
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 import { SaveTrackStatus } from "./save-status.type";
 
 export interface SaveTrackAudioReturn {

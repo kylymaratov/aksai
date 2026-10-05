@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 
 @Injectable()
 export class SearchMapper {

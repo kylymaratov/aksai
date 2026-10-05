@@ -1,8 +1,8 @@
 import { SearchTracksByName } from "../common/types/incoming-params.type";
-import type { Track } from "@aksai/common";
+import type { Track } from "@aksai/database";
 import { DEFAULT_YT_ARGS } from "../common/constants/youtube.constant";
 import { spawnCmd } from "../sys/process-wrapper.sys";
-import { normalizeSearchTrack } from "../common/utils/normalize-track.util";
+import { normalizeTrackData } from "../common/utils/normalize-track.util";
 
 const getSearchTrackArgs = (params: SearchTracksByName) => [
   `ytsearch${params.limit ?? 10}:${params.query}`,
@@ -25,7 +25,7 @@ export async function searchTrackByName(
 
     const { stdout } = await done;
 
-    const tracks = normalizeSearchTrack(stdout);
+    const tracks = normalizeTrackData(stdout);
 
     return tracks;
   } catch (error) {

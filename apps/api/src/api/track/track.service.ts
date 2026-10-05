@@ -11,11 +11,11 @@ import { ConfigService } from "@nestjs/config";
 import {
   saveAndGetTrackAudio,
   saveAndGetTrackClip,
-  getTrackInfo,
+  getTrackData,
 } from "@aksai/ytwrapper";
-import { Track } from "@aksai/common";
 import { GetTrackInfoDto } from "./dto/track-info.dto";
 import { GetTrackClipDto } from "./dto/track-clip.dto";
+import { PrismaService, Track } from "@aksai/database";
 
 @Injectable()
 export class TrackService {
@@ -24,6 +24,7 @@ export class TrackService {
   constructor(
     private readonly generate: GenerateService,
     private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async generateUrl(req: Request, query: GenerateTrackUrlDto) {
@@ -66,7 +67,9 @@ export class TrackService {
     try {
       const { eid } = query;
 
-      const { filePath } = await saveAndGetTrackAudio(eid);
+      const track = await this.getTrackInfo({ eid });
+
+      const { filePath } = await saveAndGetTrackAudio(eid, track);
 
       return filePath;
     } catch (err) {
@@ -74,22 +77,40 @@ export class TrackService {
     }
   }
 
-  async getTrackInfo(query: GetTrackInfoDto): Promise<Track> {
-    const { eid } = query;
-
-    const trackInfo = await getTrackInfo(eid);
-    return trackInfo;
-  }
-
   async getTrackClipPath(query: GetTrackClipDto): Promise<string> {
     try {
       const { eid } = query;
 
-      const { filePath } = await saveAndGetTrackClip(eid);
+      const track = await this.getTrackInfo({ eid });
+
+      const { filePath } = await saveAndGetTrackClip(eid, track);
 
       return filePath;
     } catch (err) {
+      this.logger.error(err);
       throw new InternalServerErrorException(`Failed get clip stream`);
     }
+  }
+
+  async getTrackInfo(query: GetTrackInfoDto): Promise<Track> {
+    const { eid } = query;
+
+    const trackData = await this.prisma.track.findUnique({ where: { eid } });
+
+    if (trackData) return trackData as Track;
+
+    const newTrackData = await getTrackData(eid);
+
+    await this.prisma.track.create({
+      data: {
+        ...newTrackData,
+
+        tags: newTrackData.tags ?? undefined,
+        categories: newTrackData.categories ?? undefined,
+        track: newTrackData.track ?? undefined,
+        album: newTrackData.album ?? undefined,
+      },
+    });
+    return newTrackData;
   }
 }

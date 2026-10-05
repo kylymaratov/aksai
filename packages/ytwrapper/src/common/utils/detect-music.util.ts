@@ -1,4 +1,4 @@
-import { Track } from "@aksai/common";
+import { Track } from "@aksai/database";
 
 const CONFIG = {
   threshold: 5,
@@ -32,8 +32,8 @@ export const detectTrack = (video: Track | null | undefined): boolean => {
   const channel = (video.channel || video.uploader || "").toLowerCase().trim();
   const description = (video.description || "").toLowerCase();
   const duration = video.duration || 0;
-  const tags = toLowerStrings(video.tags);
-  const categories = toLowerStrings(video.categories);
+  const tags = toLowerStrings(video.tags as any);
+  const categories = toLowerStrings(video.categories as any);
   const isMix = /\b(mix|playlist|set|compilation|lofi\s*beats)\b/i.test(title);
   if (duration > 0) {
     if (duration < CONFIG.minDuration) return false;

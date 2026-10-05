@@ -11,7 +11,7 @@ async function bootstrap() {
 
   const config = app.get(ConfigService);
 
-  const port = Number(config.get<number>("PORT", 3000));
+  const port = Number(config.getOrThrow<number>("PORT", 3000));
 
   await app.listen(port);
 }
