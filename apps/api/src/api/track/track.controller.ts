@@ -1,8 +1,20 @@
-import { Controller, Get, Post, Query, Req, Res } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
 import { TrackService } from "./track.service";
 import { ListenTrackDto } from "./dto/listen-track.dto";
 import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
 import type { Request, Response } from "express";
+import { createReadStream, statSync } from "fs";
+import { GetTrackClipDto } from "./dto/track-clip.dto";
+import { ListenTrackGuard } from "./guards/listen-track.guard";
+import { WatchClipGuard } from "./guards/watch-clip.guard";
 
 @Controller("track")
 export class TrackController {
@@ -13,14 +25,72 @@ export class TrackController {
     return this.trackService.generateUrl(req, query);
   }
 
+  @UseGuards(WatchClipGuard)
+  @Get("watch")
+  async watchTrackClip(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Query() query: GetTrackClipDto,
+  ) {
+    const filePath = await this.trackService.getTrackClipPath(query);
+    return createReadStream(filePath).pipe(res);
+  }
+
+  @UseGuards(ListenTrackGuard)
   @Get("listen")
   async listenTrack(
     @Req() req: Request,
     @Res() res: Response,
     @Query() query: ListenTrackDto,
   ) {
-    const stream = await this.trackService.getTrackStream(query);
+    const { filesize, ext } = await this.trackService.getTrackInfo({
+      eid: query.eid,
+    });
 
-    stream.pipe(res);
+    const filePath = await this.trackService.getTrackPath(query);
+
+    const range = req.headers.range;
+
+    const size = filesize || statSync(filePath).size;
+
+    if (!range) {
+      res.status(200);
+      res.set({
+        "Content-Length": size,
+        "Content-Type": `audio/${ext}`,
+        "Accept-Ranges": "bytes",
+      });
+
+      return createReadStream(filePath).pipe(res);
+    }
+
+    const match = range.match(/bytes=(\d*)-(\d*)/);
+
+    if (!match) {
+      return res.status(416).end();
+    }
+
+    const start = match[1] ? Number(match[1]) : 0;
+    const end = match[2] ? Number(match[2]) : size - 1;
+
+    if (start >= size || end >= size || start > end) {
+      res.set("Content-Range", `bytes */${filesize}`);
+      return res.status(416).end();
+    }
+
+    const chunkSize = end - start + 1;
+
+    res.status(206);
+    res.set({
+      "Content-Range": `bytes ${start}-${end}/${size}`,
+      "Accept-Ranges": "bytes",
+      "Content-Length": chunkSize,
+      "Content-Type": `audio/${ext}`,
+    });
+
+    return createReadStream(filePath, {
+      start,
+      end,
+    }).pipe(res);
   }
 }
