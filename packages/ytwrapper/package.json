@@ -25,7 +25,6 @@
   "author": "Kylym",
   "devDependencies": {
     "@aksai/common": "file:../common/aksai-common-1.0.0.tgz",
-    "@aksai/database": "file:../database/aksai-database-1.0.0.tgz",
     "@types/node": "^22.20.2",
     "prettier": "^3.9.6",
     "typescript": "^5.9.0"

@@ -1,54 +1,46 @@
-import { Track } from "@aksai/database";
-import { parseSearchTrackOutput } from "./parse-spawn-output.util";
+import { RawTrack } from "@aksai/common";
+import { detectTrack } from "./detect-track.util";
 
-export function normalizeTrackData(output: any): Track[] {
+export function normalizeTrackData(output: any): RawTrack[] {
   const raws = Array.isArray(output) ? output : [output];
 
-  return raws.map((raw) => {
-    const rawTitle = raw.title ?? "";
+  return raws
+    .filter((raw) => detectTrack(raw))
+    .map((raw) => {
+      const rawTitle = raw.title ?? "";
 
-    const metaArtist = raw.artist ?? raw.creator ?? raw.uploader ?? "";
+      const metaArtist = raw.artist ?? raw.creator ?? raw.uploader ?? "";
 
-    const parts = rawTitle.split(/\s*[:\-–—|]\s*/);
+      const parts = rawTitle.split(/\s*[:\-–—|]\s*/);
 
-    const [artist, ...titleParts] =
-      parts.length > 1 ? parts : [metaArtist || "Unknown", rawTitle];
+      const [artist, ...titleParts] =
+        parts.length > 1 ? parts : [metaArtist || "Unknown", rawTitle];
 
-    const title = titleParts.length ? titleParts.join(" - ") : rawTitle;
+      const title = titleParts.length ? titleParts.join(" - ") : rawTitle;
 
-    return {
-      eid: raw.id,
-
-      title: normalizeTrackTitle(title) || "Unknown Track",
-
-      rawTitle,
-
-      artist: normalizeTrackTitle(artist) || "Unknown Artist",
-
-      thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url ?? "",
-
-      duration: raw.duration ?? 0,
-      acodec: raw.acodec ?? "unknown",
-      filesize: raw.filesize ?? null,
-      ext: raw.ext ?? "unknown",
-
-      channel: raw.channel,
-      uploader: raw.uploader,
-      description: raw.description,
-
-      viewCount: raw.view_count,
-
-      tags: raw.tags,
-      categories: raw.categories,
-      track: raw.track,
-      album: raw.album,
-
-      channelIsVerified: raw.channel_is_verified,
-
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-  });
+      return {
+        eid: raw.id,
+        title: normalizeTrackTitle(title) || "Unknown Track",
+        rawTitle,
+        artist: normalizeTrackTitle(artist) || "Unknown Artist",
+        thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url ?? "",
+        duration: raw.duration ?? 0,
+        acodec: raw.acodec ?? "unknown",
+        filesize: raw.filesize ?? null,
+        ext: raw.ext ?? "unknown",
+        channel: raw.channel,
+        uploader: raw.uploader,
+        description: raw.description,
+        viewCount: raw.view_count,
+        tags: raw.tags,
+        categories: raw.categories,
+        track: raw.track,
+        album: raw.album,
+        channelIsVerified: raw.channel_is_verified,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    });
 }
 
 export function normalizeTrackTitle(rawTitle: string) {

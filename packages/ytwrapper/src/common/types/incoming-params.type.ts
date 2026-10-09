@@ -1,4 +1,4 @@
-import { SaveTrackFormat } from "./save-format.type";
+import { DownloadTrackFormat } from "./download-format.type";
 
 export interface SearchTracksByName {
   query: string;
@@ -7,5 +7,5 @@ export interface SearchTracksByName {
 
 export interface SaveTrackParams {
   id: string;
-  format: SaveTrackFormat;
+  format: DownloadTrackFormat;
 }

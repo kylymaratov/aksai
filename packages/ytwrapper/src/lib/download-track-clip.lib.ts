@@ -1,17 +1,14 @@
-import { mkdir, rm, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 import { exists, getCacheDirByName } from "../common/utils/cache-dir.util";
 import { APPNAME } from "../common/constants/global.constant";
 import { pipeProcess, spawnCmd } from "../sys/process-wrapper.sys";
-import { SaveTrackFormat } from "../common/types/save-format.type";
-import { getSaveFormat } from "../common/utils/save-track-format.util";
+import { getSaveFormat } from "../common/utils/download-track-format.util";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { SaveTrackParams } from "../common/types/incoming-params.type";
-import { SaveTrackStatus } from "../common/types/save-status.type";
-import { SaveTrackClipReturn } from "../common/types/save-track-return.type";
-import { getTrackData } from "./track-data.lib";
-import { detectTrack } from "../common/utils/detect-music.util";
-import { Track } from "@aksai/database";
+import { DownloadTrackClipReturn } from "../common/types/download-track-return.type";
+import { DownloadTrackStatus } from "@aksai/common";
+import { DownloadTrackFormat } from "../common/types/download-format.type";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
@@ -68,10 +65,10 @@ function getCreateClipArgs(starts: number[]) {
   ];
 }
 
-export async function saveAndGetTrackClip(
+export async function downloadTrackClip(
   id: string,
-  track?: Track,
-): Promise<SaveTrackClipReturn> {
+  duration: number,
+): Promise<DownloadTrackClipReturn> {
   const cacheDir = getCacheDirByName(APPNAME);
 
   const trackDir = join(cacheDir, id);
@@ -83,25 +80,14 @@ export async function saveAndGetTrackClip(
   try {
     if (await exists(completePath)) {
       return {
-        status: SaveTrackStatus.READY,
+        status: DownloadTrackStatus.READY,
         filePath,
         cached: true,
       };
     }
 
-    if (!track) {
-      track = await getTrackData(id);
-    }
-
-    if (!detectTrack(track))
-      return {
-        status: SaveTrackStatus.FAILED,
-        filePath: "",
-        cached: false,
-      };
-
-    if (track.duration < CLIP_DURATION) {
-      throw new Error(`Video ${id} is too short: ${track.duration}s`);
+    if (duration < CLIP_DURATION) {
+      throw new Error(`Video ${id} is too short: ${duration}s`);
     }
 
     await mkdir(trackDir, {
@@ -110,17 +96,17 @@ export async function saveAndGetTrackClip(
 
     const args = getTrackClipArgs({
       id,
-      format: SaveTrackFormat.VideoOnlyLow,
+      format: DownloadTrackFormat.VideoOnlyLow,
     });
 
-    const starts = getRandomSegments(track.duration);
+    const starts = getRandomSegments(duration);
 
     await saveTrackClip(filePath, args, starts);
 
     await writeFile(completePath, "");
 
     return {
-      status: SaveTrackStatus.READY,
+      status: DownloadTrackStatus.READY,
       filePath,
       cached: false,
     };
