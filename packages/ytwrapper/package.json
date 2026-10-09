@@ -17,7 +17,6 @@
   "scripts": {
     "install:common": "npm i -D ../common/aksai-common-1.0.0.tgz",
     "install:database": "npm i -D ../database/aksai-database-1.0.0.tgz",
-    "install": "",
     "build": "rm -rf dist && tsc",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "prepack": "rm -rf aksai-ytwrapper-*.tgz && npm run build"

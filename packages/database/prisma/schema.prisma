@@ -12,6 +12,23 @@ datasource db {
   provider = "postgresql"
 }
 
+enum SourceType {
+  YOUTUBE
+  SPOTIFY
+}
+
+enum DownloadType {
+  AUDIO
+  CLIP
+}
+
+enum DownloadStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model Track {
   eid String @id
 
@@ -21,10 +38,10 @@ model Track {
   duration  Int
   thumbnail String?
 
-  source    TrackSource?
-  metadata  TrackMetadata?
-  media     TrackMedia[]
-  trackClip TrackClip?
+  source   TrackSource?
+  metadata TrackMetadata?
+  audio    TrackAudio?
+  clip     TrackClip?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -39,7 +56,7 @@ model TrackSource {
   trackEid String @unique
   track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
 
-  source String
+  source SourceType
 }
 
 model TrackMetadata {
@@ -55,21 +72,9 @@ model TrackMetadata {
 }
 
 model TrackClip {
-  id       String @id @default(cuid())
-  trackEid String @unique
-
-  filepath String
-  filesize BigInt?
-  ext      String
-  duration Int?
-
-  track Track @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
-}
-
-model TrackMedia {
   id String @id @default(cuid())
 
-  trackEid String
+  trackEid String @unique
   track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
 
   filepath String
@@ -82,5 +87,43 @@ model TrackMedia {
   createdAt DateTime @default(now())
 
   @@unique([trackEid, formatId])
+  @@index([trackEid])
+}
+
+model TrackAudio {
+  id String @id @default(cuid())
+
+  trackEid String @unique
+  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
+
+  filepath String
+  acodec   String?
+  ext      String?
+  filesize BigInt?
+  bitrate  Int?
+  formatId String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([trackEid, formatId])
+  @@index([trackEid])
+}
+
+model DownloadQueue {
+  id String @id @default(cuid())
+
+  trackEid String
+
+  type        DownloadType
+  status      DownloadStatus @default(PENDING)
+  attempts    Int            @default(0)
+  maxAttempts Int            @default(5)
+  error       String?        @db.VarChar(255)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([trackEid, type])
+  @@index([status, createdAt])
   @@index([trackEid])
 }

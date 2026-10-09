@@ -9,11 +9,12 @@ export class SearchService {
 
   async searchTrack(body: SearchTrackDto) {
     const { query, limit } = body;
+
     const tracks = await searchTrackByName({
       query,
       limit,
     });
 
-    return this.searchMapper.toSearchMap(query, tracks);
+    return this.searchMapper.toSearchMap(query, tracks as any);
   }
 }

@@ -51,7 +51,7 @@ export async function downloadTrack(
 
     await mkdir(trackDir, { recursive: true });
 
-    await saveTrackAudio(filePath, args, shouldConvert);
+    await downloadTrackAudio(filePath, args, shouldConvert);
 
     await writeFile(completePath, "");
 
@@ -67,16 +67,16 @@ export async function downloadTrack(
   }
 }
 
-async function saveTrackAudio(
+async function downloadTrackAudio(
   filePath: string,
   args: string[],
-  convert = false,
+  shouldConvert: boolean = false,
 ) {
   const yt = spawnCmd("yt-dlp", args, {
     waitDone: true,
   });
 
-  if (!convert) {
+  if (!shouldConvert) {
     await pipeline(yt.child.stdout, createWriteStream(filePath));
 
     await yt.done;

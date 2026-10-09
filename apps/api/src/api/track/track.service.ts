@@ -2,15 +2,16 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from "@nestjs/common";
 import { ListenTrackDto } from "./dto/listen-track.dto";
 import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
-import type { Request } from "express";
+import { type Request } from "express";
 import { GenerateService } from "@/modules/generate/generate.service";
 import { ConfigService } from "@nestjs/config";
 import {
-  saveAndGetTrackAudio,
-  saveAndGetTrackClip,
+  downloadTrack,
+  downloadTrackClip,
   getTrackData,
 } from "@aksai/ytwrapper";
 import { GetTrackInfoDto } from "./dto/track-info.dto";
@@ -50,12 +51,35 @@ export class TrackService {
       path,
     });
 
-    (saveAndGetTrackAudio(eid).catch((err) => {
-      this.logger.error(err);
-    }),
-      saveAndGetTrackClip(eid).catch((err) => {
-        this.logger.error(err);
-      }));
+    await this.prisma.downloadQueue.upsert({
+      where: {
+        trackEid_type: {
+          trackEid: eid,
+          type: "AUDIO",
+        },
+      },
+      create: {
+        trackEid: eid,
+        type: "AUDIO",
+        status: "PENDING",
+      },
+      update: {},
+    });
+
+    await this.prisma.downloadQueue.upsert({
+      where: {
+        trackEid_type: {
+          trackEid: eid,
+          type: "CLIP",
+        },
+      },
+      create: {
+        trackEid: eid,
+        type: "CLIP",
+        status: "PENDING",
+      },
+      update: {},
+    });
 
     return {
       eid,
@@ -63,54 +87,16 @@ export class TrackService {
     };
   }
 
-  async getTrackPath(query: ListenTrackDto): Promise<string> {
-    try {
-      const { eid } = query;
-
-      const track = await this.getTrackInfo({ eid });
-
-      const { filePath } = await saveAndGetTrackAudio(eid, track);
-
-      return filePath;
-    } catch (err) {
-      throw new InternalServerErrorException(`Failed get track stream`);
-    }
-  }
-
-  async getTrackClipPath(query: GetTrackClipDto): Promise<string> {
-    try {
-      const { eid } = query;
-
-      const track = await this.getTrackInfo({ eid });
-
-      const { filePath } = await saveAndGetTrackClip(eid, track);
-
-      return filePath;
-    } catch (err) {
-      this.logger.error(err);
-      throw new InternalServerErrorException(`Failed get clip stream`);
-    }
-  }
-
-  async getTrackInfo(query: GetTrackInfoDto): Promise<Track> {
+  async getTrackInfo(query: GetTrackInfoDto) {
     const { eid } = query;
 
-    const trackData = await this.prisma.track.findUnique({ where: { eid } });
-
-    if (trackData) return trackData as Track;
-
-    const newTrackData = await getTrackData(eid);
-
-    await this.prisma.track.create({
-      data: {
-        ...newTrackData,
-
-        tags: newTrackData.tags ?? undefined,
-        categories: newTrackData.categories ?? undefined,
-        track: newTrackData.track ?? undefined,
-        album: newTrackData.album ?? undefined,
-      },
+    const track = await this.prisma.track.findUnique({
+      where: { eid },
+      include: { source: true, audio: true, metadata: true, clip: true },
     });
-    return newTrackData;
+
+    if (!track) throw new NotFoundException("Track not found");
+
+    return track;
   }
 }

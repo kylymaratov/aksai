@@ -101,7 +101,7 @@ export async function downloadTrackClip(
 
     const starts = getRandomSegments(duration);
 
-    await saveTrackClip(filePath, args, starts);
+    await startDownloadTrackClip(filePath, args, starts);
 
     await writeFile(completePath, "");
 
@@ -138,7 +138,7 @@ function getRandomSegments(duration: number): number[] {
   return [...starts];
 }
 
-async function saveTrackClip(
+async function startDownloadTrackClip(
   filePath: string,
   args: string[],
   starts: number[],

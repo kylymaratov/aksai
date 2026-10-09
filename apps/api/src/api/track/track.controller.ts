@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  InternalServerErrorException,
+  NotFoundException,
   Post,
   Query,
   Req,
@@ -32,8 +34,11 @@ export class TrackController {
     @Res() res: Response,
     @Query() query: GetTrackClipDto,
   ) {
-    const filePath = await this.trackService.getTrackClipPath(query);
-    return createReadStream(filePath).pipe(res);
+    const track = await this.trackService.getTrackInfo(query);
+
+    if (!track.clip) throw new NotFoundException("Track clip not found");
+
+    return createReadStream(track.clip?.filepath).pipe(res);
   }
 
   @UseGuards(ListenTrackGuard)
@@ -43,15 +48,16 @@ export class TrackController {
     @Res() res: Response,
     @Query() query: ListenTrackDto,
   ) {
-    const { filesize, ext } = await this.trackService.getTrackInfo({
-      eid: query.eid,
-    });
+    const track = await this.trackService.getTrackInfo(query);
 
-    const filePath = await this.trackService.getTrackPath(query);
+    if (!track.audio) throw new NotFoundException("Track audio not found");
 
     const range = req.headers.range;
+    const filepath = track.audio.filepath;
+    const ext = track.audio.ext;
+    const filesize = track.audio.filesize;
 
-    const size = Number(filesize) || statSync(filePath).size;
+    const size = Number(filesize) || statSync(filepath).size;
 
     if (!range) {
       res.status(200);
@@ -61,7 +67,7 @@ export class TrackController {
         "Accept-Ranges": "bytes",
       });
 
-      return createReadStream(filePath).pipe(res);
+      return createReadStream(filepath).pipe(res);
     }
 
     const match = range.match(/bytes=(\d*)-(\d*)/);
@@ -88,7 +94,7 @@ export class TrackController {
       "Content-Type": `audio/${ext}`,
     });
 
-    return createReadStream(filePath, {
+    return createReadStream(filepath, {
       start,
       end,
     }).pipe(res);

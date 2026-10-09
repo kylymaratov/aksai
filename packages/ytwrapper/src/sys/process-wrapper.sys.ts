@@ -1,8 +1,4 @@
-import {
-  ChildProcessWithoutNullStreams,
-  spawn,
-  SpawnOptions,
-} from "child_process";
+import { ChildProcessWithoutNullStreams, spawn } from "child_process";
 import {
   Command,
   SpawnCmdResult,
