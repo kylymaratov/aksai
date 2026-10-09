@@ -13,26 +13,74 @@ datasource db {
 }
 
 model Track {
-  eid       String  @id
+  eid String @id
+
   title     String
   rawTitle  String
   artist    String
-  thumbnail String
   duration  Int
-  acodec    String
-  filesize  BigInt?
-  ext       String
+  thumbnail String?
 
-  channel           String?
-  uploader          String?
-  description       String?
-  viewCount         Int?
-  tags              Json?
-  categories        Json?
-  track             Json?
-  album             Json?
-  channelIsVerified Boolean?
+  source    TrackSource?
+  metadata  TrackMetadata?
+  media     TrackMedia[]
+  trackClip TrackClip?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([artist])
+  @@index([title])
+}
+
+model TrackSource {
+  id String @id @default(cuid())
+
+  trackEid String @unique
+  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
+
+  source String
+}
+
+model TrackMetadata {
+  id String @id @default(cuid())
+
+  trackEid String @unique
+  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
+
+  description String?
+  tags        Json?
+  categories  Json?
+  album       String?
+}
+
+model TrackClip {
+  id       String @id @default(cuid())
+  trackEid String @unique
+
+  filepath String
+  filesize BigInt?
+  ext      String
+  duration Int?
+
+  track Track @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
+}
+
+model TrackMedia {
+  id String @id @default(cuid())
+
+  trackEid String
+  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
+
+  filepath String
+  acodec   String?
+  ext      String?
+  filesize BigInt?
+  bitrate  Int?
+  formatId String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([trackEid, formatId])
+  @@index([trackEid])
 }
