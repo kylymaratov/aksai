@@ -1,6 +1,6 @@
 import { DownloadTrackFormat } from "../types/download-format.type";
 
-export function getSaveFormat(format: DownloadTrackFormat): string {
+export function getDownloadFormat(format: DownloadTrackFormat): string {
   switch (format) {
     case DownloadTrackFormat.AudioLow:
       return "wa[ext=webm]";

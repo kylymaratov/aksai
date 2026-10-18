@@ -1,19 +1,16 @@
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
-import { exists, getCacheDirByName } from "../common/utils/cache-dir.util";
+import { pipeline } from "stream/promises";
+import { createWriteStream } from "fs";
 import { APPNAME } from "../common/constants/global.constant";
 import { CONVERT_TO_WEBM } from "../common/constants/ffmpeg.constant";
 import { pipeProcess, spawnCmd } from "../sys/process-wrapper.sys";
-import { getSaveFormat } from "../common/utils/download-track-format.util";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
-import { SaveTrackParams } from "../common/types/incoming-params.type";
-import { createWriteStream } from "fs";
-import { pipeline } from "stream/promises";
-import { DownloadTrackStatus } from "@aksai/common";
+import { DownloadTrackParams } from "../common/types/incoming-params.type";
 import { DownloadTrackReturn } from "../common/types/download-track-return.type";
-import { DownloadTrackFormat } from "../common/types/download-format.type";
+import { getDownloadFormat } from "../common/utils/download-track-format.util";
 
-const getTrackAudioArgs = (params: SaveTrackParams) => [
+const getTrackAudioArgs = (params: DownloadTrackParams) => [
   "-o",
   "-",
   "--no-playlist",
@@ -22,48 +19,31 @@ const getTrackAudioArgs = (params: SaveTrackParams) => [
   "--no-embed-chapters",
   "--no-embed-info-json",
   "-f",
-  getSaveFormat(params.format),
+  getDownloadFormat(params.format),
   `${BASE_YT_URL}${params.id}`,
 ];
 
 export async function downloadTrack(
-  id: string,
-  shouldConvert: boolean = false,
+  params: DownloadTrackParams,
 ): Promise<DownloadTrackReturn> {
-  const cacheDir = getCacheDirByName(APPNAME);
-  const trackDir = join(cacheDir, id);
-  const completePath = join(trackDir, ".complete_audio");
+  const { id, shouldConvert, cacheDirPath } = params;
+
+  const trackDir = join(cacheDirPath, id);
   const filePath = join(trackDir, `${id}_audio.webm`);
 
-  const args = getTrackAudioArgs({
-    id,
-    format: DownloadTrackFormat.AudioHigh,
-  });
+  const args = getTrackAudioArgs(params);
 
   try {
-    if (await exists(completePath)) {
-      return {
-        status: DownloadTrackStatus.READY,
-        filePath,
-        cached: true,
-      };
-    }
-
     await mkdir(trackDir, { recursive: true });
 
     await downloadTrackAudio(filePath, args, shouldConvert);
 
-    await writeFile(completePath, "");
-
     return {
-      status: DownloadTrackStatus.READY,
       filePath,
-      cached: false,
     };
   } catch (err) {
     await unlink(filePath).catch(() => {});
-    await unlink(completePath).catch(() => {});
-    throw new Error(`Failed save ${filePath} file | error ${err}`);
+    throw new Error(`Failed download audio for ${filePath}, ${err}`);
   }
 }
 

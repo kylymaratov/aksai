@@ -1,20 +1,16 @@
-import { mkdir, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
-import { exists, getCacheDirByName } from "../common/utils/cache-dir.util";
-import { APPNAME } from "../common/constants/global.constant";
 import { pipeProcess, spawnCmd } from "../sys/process-wrapper.sys";
-import { getSaveFormat } from "../common/utils/download-track-format.util";
+import { getDownloadFormat } from "../common/utils/download-track-format.util";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
-import { SaveTrackParams } from "../common/types/incoming-params.type";
+import { DownloadtrackClipParams } from "../common/types/incoming-params.type";
 import { DownloadTrackClipReturn } from "../common/types/download-track-return.type";
-import { DownloadTrackStatus } from "@aksai/common";
-import { DownloadTrackFormat } from "../common/types/download-format.type";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
 const CLIP_DURATION = CLIP_SEGMENT_DURATION * CLIP_SEGMENT_COUNT;
 
-const getTrackClipArgs = (params: SaveTrackParams) => [
+const getTrackClipArgs = (params: DownloadtrackClipParams) => [
   "-loglevel",
   "error",
   "-o",
@@ -25,7 +21,7 @@ const getTrackClipArgs = (params: SaveTrackParams) => [
   "--no-embed-chapters",
   "--no-embed-info-json",
   "-f",
-  getSaveFormat(params.format),
+  getDownloadFormat(params.format),
 
   `${BASE_YT_URL}${params.id}`,
 ];
@@ -66,26 +62,14 @@ function getCreateClipArgs(starts: number[]) {
 }
 
 export async function downloadTrackClip(
-  id: string,
-  duration: number,
+  params: DownloadtrackClipParams,
 ): Promise<DownloadTrackClipReturn> {
-  const cacheDir = getCacheDirByName(APPNAME);
+  const { id, duration, cacheDirPath } = params;
 
-  const trackDir = join(cacheDir, id);
-
-  const completePath = join(trackDir, ".complete_clip");
-
+  const trackDir = join(cacheDirPath, id);
   const filePath = join(trackDir, `${id}_clip.webm`);
 
   try {
-    if (await exists(completePath)) {
-      return {
-        status: DownloadTrackStatus.READY,
-        filePath,
-        cached: true,
-      };
-    }
-
     if (duration < CLIP_DURATION) {
       throw new Error(`Video ${id} is too short: ${duration}s`);
     }
@@ -94,27 +78,19 @@ export async function downloadTrackClip(
       recursive: true,
     });
 
-    const args = getTrackClipArgs({
-      id,
-      format: DownloadTrackFormat.VideoOnlyLow,
-    });
+    const args = getTrackClipArgs(params);
 
     const starts = getRandomSegments(duration);
 
-    await startDownloadTrackClip(filePath, args, starts);
-
-    await writeFile(completePath, "");
+    await goDownloadTrackClip(filePath, args, starts);
 
     return {
-      status: DownloadTrackStatus.READY,
       filePath,
-      cached: false,
     };
   } catch (err) {
     await unlink(filePath).catch(() => {});
-    await unlink(completePath).catch(() => {});
 
-    throw new Error(`Failed save ${filePath} file | error ${err}`);
+    throw new Error(`Failed download clip for ${filePath}, ${err}`);
   }
 }
 
@@ -138,7 +114,7 @@ function getRandomSegments(duration: number): number[] {
   return [...starts];
 }
 
-async function startDownloadTrackClip(
+async function goDownloadTrackClip(
   filePath: string,
   args: string[],
   starts: number[],

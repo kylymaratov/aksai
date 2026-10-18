@@ -3,14 +3,14 @@ import {
   DEFAULT_YT_ARGS,
 } from "../common/constants/youtube.constant";
 import { spawnCmd } from "../sys/process-wrapper.sys";
-import { getSaveFormat } from "../common/utils/download-track-format.util";
 import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
 import { DownloadTrackFormat } from "../common/types/download-format.type";
+import { getDownloadFormat } from "../common/utils/download-track-format.util";
 
 const getTrackDataArgs = (id: string) => [
   "-f",
-  getSaveFormat(DownloadTrackFormat.AudioHigh),
+  getDownloadFormat(DownloadTrackFormat.AudioHigh),
   "--print",
   "%(.{id,title,channel,uploader,description,duration,view_count,tags,categories,track,artist,album,channel_is_verified,acodec,filesize,ext,thumbnail})j",
   `${BASE_YT_URL}${id}`,

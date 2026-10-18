@@ -5,7 +5,16 @@ export interface SearchTracksByName {
   limit?: number;
 }
 
-export interface SaveTrackParams {
+export interface DownloadTrackParams {
   id: string;
   format: DownloadTrackFormat;
+  shouldConvert: boolean;
+  cacheDirPath: string;
+}
+
+export interface DownloadtrackClipParams {
+  id: string;
+  duration: number;
+  format: DownloadTrackFormat;
+  cacheDirPath: string;
 }
