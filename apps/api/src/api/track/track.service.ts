@@ -9,14 +9,9 @@ import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
 import { type Request } from "express";
 import { GenerateService } from "@/modules/generate/generate.service";
 import { ConfigService } from "@nestjs/config";
-import {
-  downloadTrack,
-  downloadTrackClip,
-  getTrackData,
-} from "@aksai/ytwrapper";
 import { GetTrackInfoDto } from "./dto/track-info.dto";
 import { GetTrackClipDto } from "./dto/track-clip.dto";
-import { PrismaService, Track } from "@aksai/database";
+import { DownloadType, PrismaService, Track } from "@aksai/database";
 
 @Injectable()
 export class TrackService {
@@ -51,40 +46,47 @@ export class TrackService {
       path,
     });
 
-    await this.prisma.downloadQueue.upsert({
-      where: {
-        trackEid_type: {
-          trackEid: eid,
-          type: "AUDIO",
-        },
-      },
-      create: {
-        trackEid: eid,
-        type: "AUDIO",
-        status: "PENDING",
-      },
-      update: {},
-    });
-
-    await this.prisma.downloadQueue.upsert({
-      where: {
-        trackEid_type: {
-          trackEid: eid,
-          type: "CLIP",
-        },
-      },
-      create: {
-        trackEid: eid,
-        type: "CLIP",
-        status: "PENDING",
-      },
-      update: {},
-    });
+    await Promise.all(
+      (["AUDIO", "CLIP"] as const).map((type) =>
+        this.prisma.downloadQueue.upsert({
+          where: {
+            trackEid_type: {
+              trackEid: eid,
+              type,
+            },
+          },
+          create: {
+            trackEid: eid,
+            type,
+            status: "PENDING",
+          },
+          update: {},
+        }),
+      ),
+    );
 
     return {
       eid,
       signedUrl,
     };
+  }
+
+  async checkTrackStatus(track: Track, type: DownloadType) {
+    const task = await this.prisma.downloadQueue.findUnique({
+      where: {
+        trackEid_type: {
+          trackEid: track.eid,
+          type,
+        },
+      },
+      select: {
+        status: true,
+        error: true,
+        updatedAt: true,
+      },
+    });
+
+    return task;
   }
 
   async getTrackInfo(query: GetTrackInfoDto) {
@@ -95,7 +97,7 @@ export class TrackService {
       include: { source: true, audio: true, metadata: true, clip: true },
     });
 
-    if (!track) throw new NotFoundException("Track not found");
+    if (!track) throw new NotFoundException("Track not found in db");
 
     return track;
   }

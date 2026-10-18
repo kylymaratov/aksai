@@ -3,4 +3,5 @@ export enum DownloadTrackStatus {
   FAILED = "FAILED",
   PROGRESS = "PROGRESS",
   DOWNLOADED = "DOWNLOADED",
+  CACHED = "CACHED",
 }

@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Controller,
   Get,
   InternalServerErrorException,
@@ -36,9 +37,20 @@ export class TrackController {
   ) {
     const track = await this.trackService.getTrackInfo(query);
 
-    if (!track.clip) throw new NotFoundException("Track clip not found");
+    const task = await this.trackService.checkTrackStatus(track, "CLIP");
 
-    return createReadStream(track.clip?.filepath).pipe(res);
+    if (!task || task.status !== "COMPLETED") {
+      throw new ConflictException({
+        status: task?.status ?? "NOT_FOUND",
+        message: "Track clip is not ready",
+      });
+    }
+
+    if (!track.clip) {
+      throw new NotFoundException("Track clip file not found");
+    }
+
+    return createReadStream(track.clip.filepath).pipe(res);
   }
 
   @UseGuards(ListenTrackGuard)
@@ -50,7 +62,18 @@ export class TrackController {
   ) {
     const track = await this.trackService.getTrackInfo(query);
 
-    if (!track.audio) throw new NotFoundException("Track audio not found");
+    const task = await this.trackService.checkTrackStatus(track, "AUDIO");
+
+    if (!task || task.status !== "COMPLETED") {
+      throw new ConflictException({
+        status: task?.status ?? "NOT_FOUND",
+        message: "Track audio is not ready",
+      });
+    }
+
+    if (!track.audio) {
+      throw new NotFoundException("Track audio file not found");
+    }
 
     const range = req.headers.range;
     const filepath = track.audio.filepath;

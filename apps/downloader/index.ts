@@ -1,16 +1,21 @@
+import cron from "node-cron";
 import { PrismaService } from "@aksai/database";
 import {
   downloadTrack,
   downloadTrackClip,
+  DownloadTrackFormat,
   getTrackData,
 } from "@aksai/ytwrapper";
-import cron from "node-cron";
 import { RawTrack } from "@aksai/common";
 import { config } from "dotenv";
+import { globalConfig } from "../common/constants/global.contant";
+import { getCacheDirByName } from "../common/utils/cache-dir.util";
 
 config();
 
 const client = new PrismaService();
+const cacheDirPath = getCacheDirByName(globalConfig.APPNAME);
+
 let running = false;
 
 cron.schedule(
@@ -85,7 +90,12 @@ cron.schedule(
           }
 
           if (task.type === "AUDIO") {
-            const trackAudio = await downloadTrack(task.trackEid);
+            const trackAudio = await downloadTrack({
+              cacheDirPath,
+              format: DownloadTrackFormat.AudioHigh,
+              shouldConvert: rawTrack.acodec !== "opus",
+              id: rawTrack.eid,
+            });
 
             await client.trackAudio.upsert({
               where: { trackEid: task.trackEid },
@@ -106,10 +116,12 @@ cron.schedule(
           }
 
           if (task.type === "CLIP") {
-            const trackClip = await downloadTrackClip(
-              task.trackEid,
-              track.duration,
-            );
+            const trackClip = await downloadTrackClip({
+              id: rawTrack.eid,
+              cacheDirPath,
+              duration: rawTrack.duration ?? 0,
+              format: DownloadTrackFormat.VideoOnlyLow,
+            });
 
             await client.trackClip.upsert({
               where: { trackEid: task.trackEid },
