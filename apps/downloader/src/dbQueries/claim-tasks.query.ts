@@ -1,6 +1,6 @@
 import { PrismaService } from "@aksai/database";
 
-export async function claimTasks(db: PrismaService) {
+export async function claimTasks(db: PrismaService, type: "AUDIO" | "CLIP") {
   return db.$transaction(async (tx) => {
     return tx.$queryRaw<
       Array<{
@@ -15,6 +15,7 @@ export async function claimTasks(db: PrismaService) {
         SELECT "id"
         FROM "DownloadQueue"
         WHERE "status" = 'PENDING'
+          AND "type" = ${type}::"DownloadType"
           AND "attempts" < "maxAttempts"
         ORDER BY "createdAt" ASC
         FOR UPDATE SKIP LOCKED
