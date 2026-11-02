@@ -2,7 +2,7 @@ import { PrismaService } from "@aksai/database";
 import { getCacheDirByName } from "../common/utils/cache-dir.util";
 import { globalConfig } from "../common/constants/global.contant";
 import { claimTasks } from "../dbQueries/claim-tasks.query";
-import { processAudioTask, processClipTask } from "./proccess.task";
+import { downloadProcess } from "./download-process.task";
 
 export const downloadTask = async (
   concurrency: number,
@@ -19,10 +19,8 @@ export const downloadTask = async (
     for (let i = 0; i < tasks.length; i += concurrency) {
       const batch = tasks.slice(i, i + concurrency);
 
-      const processTask = type === "AUDIO" ? processAudioTask : processClipTask;
-
       await Promise.all(
-        batch.map((task) => processTask(db, task, cacheDirPath)),
+        batch.map((task) => downloadProcess(db, task, cacheDirPath)),
       );
     }
   } catch (error) {

@@ -1,4 +1,5 @@
-import { IsNotEmpty, Matches } from "class-validator";
+import type { TrackType } from "@/common/types/track.types";
+import { IsEnum, IsNotEmpty, Matches } from "class-validator";
 
 export class GetTrackInfoDto {
   @IsNotEmpty()

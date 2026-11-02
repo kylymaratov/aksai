@@ -2,9 +2,7 @@ import {
   ConflictException,
   Controller,
   Get,
-  InternalServerErrorException,
   NotFoundException,
-  Post,
   Query,
   Req,
   Res,
@@ -35,13 +33,13 @@ export class TrackController {
     @Res() res: Response,
     @Query() query: GetTrackClipDto,
   ) {
-    const track = await this.trackService.getTrackInfo(query);
+    const { track, inQueue } = await this.trackService.getTrackInfo(query);
 
-    const task = await this.trackService.checkTrackStatus(track, "CLIP");
+    const task = inQueue.find((item) => item.type === "CLIP");
 
     if (!task || task.status !== "COMPLETED") {
       throw new ConflictException({
-        status: task?.status ?? "NOT_FOUND",
+        status: task?.status,
         message: "Track clip is not ready",
       });
     }
@@ -60,13 +58,13 @@ export class TrackController {
     @Res() res: Response,
     @Query() query: ListenTrackDto,
   ) {
-    const track = await this.trackService.getTrackInfo(query);
+    const { track, inQueue } = await this.trackService.getTrackInfo(query);
 
-    const task = await this.trackService.checkTrackStatus(track, "AUDIO");
+    const task = inQueue.find((item) => item.type === "AUDIO");
 
     if (!task || task.status !== "COMPLETED") {
       throw new ConflictException({
-        status: task?.status ?? "NOT_FOUND",
+        status: task?.status,
         message: "Track audio is not ready",
       });
     }

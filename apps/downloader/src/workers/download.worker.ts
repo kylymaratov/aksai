@@ -1,5 +1,5 @@
 import cron from "node-cron";
-import { downloadTask } from "../tasks/download.task";
+import { downloadTask } from "../tasks/download-track.task";
 import { MAX_CONCURENCY } from "../common/constants/global.contant";
 
 cron.schedule("*/5 * * * * *", async () => {

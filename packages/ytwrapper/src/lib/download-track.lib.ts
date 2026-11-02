@@ -2,13 +2,13 @@ import { mkdir, unlink } from "fs/promises";
 import { join } from "path";
 import { pipeline } from "stream/promises";
 import { createWriteStream } from "fs";
-import { APPNAME } from "../common/constants/global.constant";
 import { CONVERT_TO_WEBM } from "../common/constants/ffmpeg.constant";
 import { pipeProcess, spawnCmd } from "../sys/process-wrapper.sys";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { DownloadTrackParams } from "../common/types/incoming-params.type";
 import { DownloadTrackReturn } from "../common/types/download-track-return.type";
 import { getDownloadFormat } from "../common/utils/download-track-format.util";
+import { getTrackData } from "./get-track-data.lib";
 
 const getTrackAudioArgs = (params: DownloadTrackParams) => [
   "-o",
@@ -20,26 +20,29 @@ const getTrackAudioArgs = (params: DownloadTrackParams) => [
   "--no-embed-info-json",
   "-f",
   getDownloadFormat(params.format),
-  `${BASE_YT_URL}${params.id}`,
+  `${BASE_YT_URL}${params.eid}`,
 ];
 
 export async function downloadTrack(
   params: DownloadTrackParams,
 ): Promise<DownloadTrackReturn> {
-  const { id, shouldConvert, cacheDirPath } = params;
+  const { eid, cacheDirPath } = params;
 
-  const trackDir = join(cacheDirPath, id);
-  const filePath = join(trackDir, `${id}_audio.webm`);
+  const trackDir = join(cacheDirPath, eid);
+  const filePath = join(trackDir, `${eid}_audio.webm`);
 
   const args = getTrackAudioArgs(params);
 
   try {
+    const rawTrack = await getTrackData(eid);
+
     await mkdir(trackDir, { recursive: true });
 
-    await downloadTrackAudio(filePath, args, shouldConvert);
+    await downloadTrackAudio(filePath, args, rawTrack.acodec !== "opus");
 
     return {
       filePath,
+      rawTrack,
     };
   } catch (err) {
     await unlink(filePath).catch(() => {});

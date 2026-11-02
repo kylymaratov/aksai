@@ -80,32 +80,19 @@ export async function pipeProcess(
   source: ReturnType<typeof spawnCmd>,
   target: ReturnType<typeof spawnCmd>,
 ) {
-  const transfer = pipeline(source.child.stdout, target.child.stdin);
+  const killProcesses = () => {
+    if (source.child.exitCode === null) source.child.kill();
+    if (target.child.exitCode === null) target.child.kill();
+  };
 
-  const results = await Promise.allSettled([
-    transfer,
-    source.done,
-    target.done,
-  ]);
-
-  const [transferResult, sourceResult, targetResult] = results;
-
-  if (targetResult.status === "rejected") {
-    source.child.kill();
-    target.child.kill();
-
-    throw targetResult.reason;
-  }
-
-  if (sourceResult.status === "rejected") {
-    target.child.kill();
-
-    throw sourceResult.reason;
-  }
-
-  if (transferResult.status === "rejected") {
-    target.child.kill();
-
-    throw transferResult.reason;
+  try {
+    await Promise.all([
+      pipeline(source.child.stdout, target.child.stdin),
+      source.done,
+      target.done,
+    ]);
+  } catch (error) {
+    killProcesses();
+    throw error;
   }
 }

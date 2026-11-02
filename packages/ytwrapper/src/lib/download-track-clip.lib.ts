@@ -5,6 +5,7 @@ import { getDownloadFormat } from "../common/utils/download-track-format.util";
 import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { DownloadtrackClipParams } from "../common/types/incoming-params.type";
 import { DownloadTrackClipReturn } from "../common/types/download-track-return.type";
+import { getTrackData } from "./get-track-data.lib";
 
 const CLIP_SEGMENT_DURATION = 10;
 const CLIP_SEGMENT_COUNT = 6;
@@ -23,7 +24,7 @@ const getTrackClipArgs = (params: DownloadtrackClipParams) => [
   "-f",
   getDownloadFormat(params.format),
 
-  `${BASE_YT_URL}${params.id}`,
+  `${BASE_YT_URL}${params.eid}`,
 ];
 
 function getCreateClipArgs(starts: number[]) {
@@ -64,14 +65,19 @@ function getCreateClipArgs(starts: number[]) {
 export async function downloadTrackClip(
   params: DownloadtrackClipParams,
 ): Promise<DownloadTrackClipReturn> {
-  const { id, duration, cacheDirPath } = params;
+  const { eid, cacheDirPath } = params;
 
-  const trackDir = join(cacheDirPath, id);
-  const filePath = join(trackDir, `${id}_clip.webm`);
+  const trackDir = join(cacheDirPath, eid);
+  const filePath = join(trackDir, `${eid}_clip.webm`);
 
   try {
-    if (duration < CLIP_DURATION) {
-      throw new Error(`Video ${id} is too short: ${duration}s`);
+    const rawTrack = await getTrackData(eid);
+
+    if (!rawTrack || !rawTrack.duration)
+      throw new Error("Track data not found!");
+
+    if (rawTrack.duration < CLIP_DURATION) {
+      throw new Error(`Video ${eid} is too short: ${rawTrack.duration}s`);
     }
 
     await mkdir(trackDir, {
@@ -80,11 +86,12 @@ export async function downloadTrackClip(
 
     const args = getTrackClipArgs(params);
 
-    const starts = getRandomSegments(duration);
+    const starts = getRandomSegments(rawTrack.duration);
 
     await goDownloadTrackClip(filePath, args, starts);
 
     return {
+      rawTrack,
       filePath,
     };
   } catch (err) {
@@ -119,6 +126,7 @@ async function goDownloadTrackClip(
   args: string[],
   starts: number[],
 ) {
+  console.log(args);
   const yt = spawnCmd("yt-dlp", args, {
     waitDone: true,
   });

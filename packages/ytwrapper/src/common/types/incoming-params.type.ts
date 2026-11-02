@@ -6,15 +6,13 @@ export interface SearchTracksByName {
 }
 
 export interface DownloadTrackParams {
-  id: string;
+  eid: string;
   format: DownloadTrackFormat;
-  shouldConvert: boolean;
   cacheDirPath: string;
 }
 
 export interface DownloadtrackClipParams {
-  id: string;
-  duration: number;
+  eid: string;
   format: DownloadTrackFormat;
   cacheDirPath: string;
 }
