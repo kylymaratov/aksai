@@ -12,14 +12,9 @@ datasource db {
   provider = "postgresql"
 }
 
-enum SourceType {
-  YOUTUBE
-  SPOTIFY
-}
-
 enum DownloadType {
   AUDIO
-  CLIP
+  CANVAS
 }
 
 enum DownloadStatus {
@@ -30,18 +25,58 @@ enum DownloadStatus {
 }
 
 model Track {
-  eid String @id
+  id  String @id @default(cuid())
+  eid String
 
-  title     String
+  metadata TrackMetadata?
+  audio    TrackAudio[]
+  canvas   TrackCanvas[]
+
+  relatedTo   TrackRelation[] @relation("SourceTrack")
+  isRelatedTo TrackRelation[] @relation("RelatedTrack")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([eid])
+}
+
+model TrackRelation {
+  id String @id @default(cuid())
+
+  sourceTrackId String
+  sourceTrack   Track  @relation("SourceTrack", fields: [sourceTrackId], references: [id], onDelete: Cascade)
+
+  targetTrackId String
+  targetTrack   Track  @relation("RelatedTrack", fields: [targetTrackId], references: [id], onDelete: Cascade)
+
+  position Int @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@unique([sourceTrackId, targetTrackId])
+  @@index([sourceTrackId])
+}
+
+model TrackMetadata {
+  id String @id @default(cuid())
+
+  title     String?
   rawTitle  String
-  artist    String
-  duration  Int
+  artist    String?
   thumbnail String?
 
-  source   TrackSource?
-  metadata TrackMetadata?
-  audio    TrackAudio?
-  clip     TrackClip?
+  description String?
+  tags        Json?
+  categories  Json?
+  album       String?
+  releaseDate String?
+  genres      Json?
+
+  sourceUrl String
+
+  trackId String @unique
+  track   Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -50,63 +85,55 @@ model Track {
   @@index([title])
 }
 
-model TrackSource {
+model TrackCanvas {
   id String @id @default(cuid())
-
-  trackEid String @unique
-  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
-
-  source SourceType
-}
-
-model TrackMetadata {
-  id String @id @default(cuid())
-
-  trackEid String @unique
-  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
-
-  description String?
-  tags        Json?
-  categories  Json?
-  album       String?
-}
-
-model TrackClip {
-  id String @id @default(cuid())
-
-  trackEid String @unique
-  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
 
   filepath String
-  acodec   String?
+
   ext      String?
+  vcodec   String?
+  acodec   String?
+  width    Int?
+  height   Int?
+  duration Float?
+
   filesize BigInt?
   bitrate  Int?
-  formatId String?
+  hash     String?
+
+  trackId String
+  track   Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@unique([trackEid, formatId])
-  @@index([trackEid])
+  @@unique([trackId, ext])
+  @@index([trackId])
 }
 
 model TrackAudio {
   id String @id @default(cuid())
 
-  trackEid String @unique
-  track    Track  @relation(fields: [trackEid], references: [eid], onDelete: Cascade)
-
   filepath String
-  acodec   String?
-  ext      String?
+
+  ext        String?
+  acodec     String?
+  channels   Int?
+  sampleRate Int?
+  duration   Float?
+
   filesize BigInt?
   bitrate  Int?
-  formatId String?
+  hash     String?
+
+  trackId String
+  track   Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@unique([trackEid, formatId])
-  @@index([trackEid])
+  @@unique([trackId, ext])
+  @@index([trackId])
 }
 
 model DownloadQueue {
@@ -119,6 +146,9 @@ model DownloadQueue {
   attempts    Int            @default(0)
   maxAttempts Int            @default(5)
   error       String?        @db.VarChar(255)
+
+  startedAt  DateTime
+  finishedAt DateTime
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
