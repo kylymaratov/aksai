@@ -1,5 +1,6 @@
 import { RawTrack } from "@aksai/common";
 import { detectTrack } from "./detect-track.util";
+import { BASE_YT_URL } from "../constants/youtube.constant";
 
 export function normalizeTrackData(output: any): RawTrack[] {
   const raws = Array.isArray(output) ? output : [output];
@@ -8,11 +9,9 @@ export function normalizeTrackData(output: any): RawTrack[] {
     .filter((raw) => detectTrack(raw))
     .map((raw) => {
       const rawTitle = raw.title ?? "";
-
       const metaArtist = raw.artist ?? raw.creator ?? raw.uploader ?? "";
 
       const parts = rawTitle.split(/\s*[:\-–—|]\s*/);
-
       const [artist, ...titleParts] =
         parts.length > 1 ? parts : [metaArtist || "Unknown", rawTitle];
 
@@ -20,25 +19,23 @@ export function normalizeTrackData(output: any): RawTrack[] {
 
       return {
         eid: raw.id,
+        sourceUrl: raw.webpage_url || `${BASE_YT_URL}${raw.id}`,
+
         title: normalizeTrackTitle(title) || "Unknown Track",
         rawTitle,
         artist: normalizeTrackTitle(artist) || "Unknown Artist",
         thumbnail: raw.thumbnail ?? raw.thumbnails?.[0]?.url ?? "",
-        duration: raw.duration ?? 0,
-        acodec: raw.acodec ?? "unknown",
-        filesize: raw.filesize ?? null,
-        ext: raw.ext ?? "unknown",
-        channel: raw.channel,
-        uploader: raw.uploader,
-        description: raw.description,
-        viewCount: raw.view_count,
-        tags: raw.tags,
-        categories: raw.categories,
-        track: raw.track,
-        album: raw.album,
-        channelIsVerified: raw.channel_is_verified,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        channel: raw.channel ?? null,
+        uploader: raw.uploader ?? null,
+        description: raw.description ?? null,
+        viewCount: raw.view_count ?? null,
+        tags: raw.tags ?? null,
+        categories: raw.categories ?? null,
+        album: raw.album ?? null,
+        releaseDate: raw.release_date ?? null,
+        channelIsVerified: raw.channel_is_verified ?? null,
+        genres: raw.genre ? [raw.genre] : (raw.genres ?? null),
+        duration: raw.duration,
       };
     });
 }

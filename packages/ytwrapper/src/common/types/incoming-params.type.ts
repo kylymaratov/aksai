@@ -1,18 +1,13 @@
-import { DownloadTrackFormat } from "./download-format.type";
-
-export interface SearchTracksByName {
+export interface SearchTracksByNameParams {
   query: string;
   limit?: number;
 }
 
-export interface DownloadTrackParams {
+export interface GetTrackDataParams {
   eid: string;
-  format: DownloadTrackFormat;
-  cacheDirPath: string;
 }
 
-export interface DownloadtrackClipParams {
-  eid: string;
-  format: DownloadTrackFormat;
-  cacheDirPath: string;
+export interface GetMixTracksParams {
+  playlistUrl: string;
+  limit?: number;
 }

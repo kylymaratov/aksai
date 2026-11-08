@@ -1,21 +1,21 @@
-import { SearchTracksByName } from "../common/types/incoming-params.type";
 import { DEFAULT_YT_ARGS } from "../common/constants/youtube.constant";
 import { spawnCmd } from "../sys/process-wrapper.sys";
 import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
+import { SearchTracksByNameParams } from "../common/types/incoming-params.type";
 
-const getSearchTrackArgs = (params: SearchTracksByName) => [
+const getSearchTrackArgs = (params: SearchTracksByNameParams) => [
   `ytsearch${params.limit ?? 10}:${params.query}`,
   "--simulate",
   "--flat-playlist",
   "--dump-json",
   "--print",
-  '{"id":"%(id)j","title":"%(title)j","duration":%(duration)s,"webpage_url":"%(webpage_url)j","thumbnail":"%(thumbnail)j","view_count":%(view_count)s,"channel":"%(channel)j","channel_is_verified":%(channel_is_verified)s}',
+  "%(.{id,title,raw_title,channel,uploader,description,duration,view_count,tags,categories,track,artist,album,release_date,genre,genres,channel_is_verified,thumbnail,webpage_url})j",
   ...DEFAULT_YT_ARGS,
 ];
 
 export async function searchTrackByName(
-  params: SearchTracksByName,
+  params: SearchTracksByNameParams,
 ): Promise<RawTrack[]> {
   try {
     const { done } = spawnCmd("yt-dlp", getSearchTrackArgs(params), {
@@ -25,7 +25,10 @@ export async function searchTrackByName(
 
     const { stdout } = await done;
 
-    const tracks = normalizeTrackData(stdout);
+    const lines: string[] = stdout.trim().split("\n").filter(Boolean);
+    const parsedOutputs = lines.map((line) => JSON.parse(line));
+
+    const tracks = normalizeTrackData(parsedOutputs);
 
     return tracks;
   } catch (error) {

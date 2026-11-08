@@ -5,20 +5,21 @@ import {
 import { spawnCmd } from "../sys/process-wrapper.sys";
 import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
-import { DownloadTrackFormat } from "../common/types/download-format.type";
-import { getDownloadFormat } from "../common/utils/download-track-format.util";
+import { GetTrackDataParams } from "../common/types/incoming-params.type";
 
 const getTrackDataArgs = (id: string) => [
-  "-f",
-  getDownloadFormat(DownloadTrackFormat.AudioHigh),
   "--print",
-  "%(.{id,title,channel,uploader,description,duration,view_count,tags,categories,track,artist,album,channel_is_verified,acodec,filesize,ext,thumbnail})j",
+  "%(.{id,title,raw_title,channel,uploader,description,duration,view_count,tags,categories,track,artist,album,release_date,genre,genres,channel_is_verified,thumbnail,webpage_url})j",
   `${BASE_YT_URL}${id}`,
   ...DEFAULT_YT_ARGS,
 ];
 
-export async function getTrackData(id: string): Promise<RawTrack> {
-  const { done } = spawnCmd("yt-dlp", getTrackDataArgs(id), {
+export async function getTrackData(
+  param: GetTrackDataParams,
+): Promise<RawTrack> {
+  const { eid } = param;
+
+  const { done } = spawnCmd("yt-dlp", getTrackDataArgs(eid), {
     waitDone: true,
     collectStdout: true,
   });
