@@ -1,11 +1,11 @@
 import { IsEnum, IsNotEmpty, Matches } from "class-validator";
 
-export class GenerateTrackUrlDto {
+export class GetSignedUrlDto {
   @IsNotEmpty()
   @Matches(/^[a-zA-Z0-9_-]{10,11}$/)
   eid: string;
 
   @IsNotEmpty()
-  @IsEnum(["audio", "canvas"])
-  type: "audio" | "canvas";
+  @IsEnum(["AUDIO", "CANVAS"])
+  type: "AUDIO" | "CANVAS";
 }

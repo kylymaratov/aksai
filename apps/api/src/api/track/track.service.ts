@@ -1,11 +1,11 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
 import { GenerateService } from "@/modules/generate/generate.service";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "@aksai/database";
 import { GetTrackDataDto } from "./dto/track-data.dto";
 import { getTrackData } from "@aksai/ytwrapper";
 import { RawTrack } from "@aksai/common";
+import { GetSignedUrlDto } from "./dto/generate-url.dto";
 
 @Injectable()
 export class TrackService {
@@ -17,72 +17,47 @@ export class TrackService {
     private readonly prisma: PrismaService,
   ) {}
 
-  private async notifyS3Service() {
+  private async addTrackDownloadQueue(eid: string): Promise<boolean> {
     try {
-      const rustServiceUrl = this.config.getOrThrow<string>("S3_HOST");
-
-      await fetch(`${rustServiceUrl}/s3/notify`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+      const existingTrack = await this.prisma.track.findUnique({
+        where: { eid: eid },
+        include: { metadata: true },
       });
-    } catch (error) {
-      this.logger.error(
-        `Failed to notify S3 service about new queue tasks: ${error}`,
-      );
-    }
-  }
 
-  private async addTrackDownloadQueue(eid: string) {
-    try {
-      const trackData: RawTrack = await getTrackData({ eid });
+      if (!existingTrack) {
+        const trackData: RawTrack = await getTrackData({ eid });
 
-      if (!trackData) {
-        this.logger.warn(`Track data not found for EID: ${eid}`);
-        return;
+        if (!trackData) {
+          this.logger.warn(
+            `Track data not found or it's not a valid track for EID: ${eid}`,
+          );
+          return false;
+        }
+
+        await this.prisma.track.create({
+          data: {
+            eid: eid,
+            metadata: {
+              create: {
+                title: trackData.title,
+                artist: trackData.artist ?? null,
+                thumbnail: trackData.thumbnail ?? null,
+                rawTitle: trackData.rawTitle,
+                sourceUrl: trackData.sourceUrl ?? "",
+                album: trackData.album,
+                categories: trackData.categories ?? [],
+                description: trackData.description,
+                genres: trackData.genres ?? [],
+                releaseDate: trackData.releaseDate,
+                tags: trackData.tags ?? [],
+              },
+            },
+          },
+        });
       }
 
-      await this.prisma.track.upsert({
-        where: { eid: eid },
-        create: {
-          eid: eid,
-          metadata: {
-            create: {
-              title: trackData.title,
-              artist: trackData.artist ?? null,
-              thumbnail: trackData.thumbnail ?? null,
-              rawTitle: trackData.rawTitle,
-              sourceUrl: trackData.sourceUrl ?? "",
-              album: trackData.album,
-              categories: trackData.categories ?? [],
-              description: trackData.description,
-              genres: trackData.genres ?? [],
-              releaseDate: trackData.releaseDate,
-              tags: trackData.tags ?? [],
-            },
-          },
-        },
-        update: {
-          metadata: {
-            update: {
-              title: trackData.title,
-              artist: trackData.artist ?? null,
-              thumbnail: trackData.thumbnail ?? null,
-              rawTitle: trackData.rawTitle,
-              sourceUrl: trackData.sourceUrl ?? "",
-              album: trackData.album,
-              categories: trackData.categories ?? [],
-              description: trackData.description,
-              genres: trackData.genres ?? [],
-              releaseDate: trackData.releaseDate,
-              tags: trackData.tags ?? [],
-            },
-          },
-        },
-      });
-
       const types = ["AUDIO", "CANVAS"] as const;
+
       await Promise.all(
         types.map((type) =>
           this.prisma.downloadQueue.upsert({
@@ -103,30 +78,34 @@ export class TrackService {
         ),
       );
 
-      this.notifyS3Service();
+      return true;
     } catch (error) {
       this.logger.error(
         `Failed to add track audio or canvas to queue for EID ${eid}, error: ${error}`,
       );
+      return false;
     }
   }
 
-  async generateUrl(query: GenerateTrackUrlDto) {
+  async getSignedUrl(query: GetSignedUrlDto) {
     const { eid, type } = query;
-    const queueType = type.toUpperCase() as "AUDIO" | "CANVAS";
 
     try {
       let queueItem = await this.prisma.downloadQueue.findUnique({
         where: {
           trackEid_type: {
             trackEid: eid,
-            type: queueType,
+            type,
           },
         },
       });
 
       if (!queueItem) {
-        this.addTrackDownloadQueue(eid);
+        const added = await this.addTrackDownloadQueue(eid);
+
+        if (!added) {
+          throw new NotFoundException("Track not found or invalid track ID");
+        }
 
         return {
           eid,
@@ -147,17 +126,18 @@ export class TrackService {
       }
 
       const s3BaseUrl = this.config.getOrThrow<string>("S3_HOST");
+
       let secret = "";
       let path = "";
 
-      if (type === "audio") {
+      if (type === "AUDIO") {
         secret = this.config.getOrThrow<string>("TRACK_SIGNED_SECRET");
-        path += "s3/track/listen";
+        path = "s3/track/listen";
       }
 
-      if (type === "canvas") {
+      if (type === "CANVAS") {
         secret = this.config.getOrThrow<string>("CANVAS_SIGNED_SECRET");
-        path += "s3/canvas/play";
+        path = "s3/canvas/play";
       }
 
       const signedUrl = this.generate.generateSignedUrl(eid, {
@@ -185,7 +165,7 @@ export class TrackService {
     try {
       const track = await this.prisma.track.findUnique({
         where: { eid },
-        include: { metadata: true, audio: true, canvas: true },
+        include: { metadata: true },
       });
 
       if (!track) throw new NotFoundException("Track not found");
@@ -195,6 +175,7 @@ export class TrackService {
       this.logger.error(
         `Failed get & send track data trackEid: ${eid}, ${error}`,
       );
+      throw error;
     }
   }
 }

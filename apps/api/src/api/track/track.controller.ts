@@ -1,8 +1,7 @@
 import { Controller, Get, Query, Req } from "@nestjs/common";
 import { TrackService } from "./track.service";
-import { GenerateTrackUrlDto } from "./dto/generate-url.dto";
-import type { Request } from "express";
 import { GetTrackDataDto } from "./dto/track-data.dto";
+import { GetSignedUrlDto } from "./dto/generate-url.dto";
 
 @Controller("track")
 export class TrackController {
@@ -14,7 +13,7 @@ export class TrackController {
   }
 
   @Get("signedUrl")
-  generateUrl(@Query() query: GenerateTrackUrlDto) {
-    return this.trackService.generateUrl(query);
+  getSignedUrl(@Query() query: GetSignedUrlDto) {
+    return this.trackService.getSignedUrl(query);
   }
 }
