@@ -1,20 +1,21 @@
 export interface RawTrack {
   eid: string;
-  title: string;
+  sourceUrl?: string;
+
+  title: string | null;
   rawTitle: string;
-  channel: string | null;
+  artist: string | null;
   uploader: string | null;
+  channel: string | null;
+  channelIsVerified: boolean | null;
   description: string | null;
+  thumbnail: string | null;
+  album: string | null;
+  releaseDate: string | null;
   duration: number | null;
-  viewCount: number | null;
+
+  genres: string[] | null;
   tags: string[] | null;
   categories: string[] | null;
-  track: string | null;
-  artist: string | null;
-  album: string | null;
-  channelIsVerified: boolean | null;
-  acodec: string | null;
-  filesize: number | null;
-  ext: string | null;
-  thumbnail: string | null;
+  viewCount: number | null;
 }

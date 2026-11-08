@@ -20,7 +20,7 @@ export class GenerateService {
       .digest("hex");
 
     const baseUrl = `${params.baseUrl}/${params.path}?${query}`;
-    const signedUrl = `${baseUrl}&hash=${hash}`;
+    const signedUrl = `${baseUrl}&token=${hash}`;
 
     return signedUrl;
   }

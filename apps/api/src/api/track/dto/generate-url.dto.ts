@@ -6,6 +6,6 @@ export class GenerateTrackUrlDto {
   eid: string;
 
   @IsNotEmpty()
-  @IsEnum(["track", "clip"])
-  type: "track" | "clip";
+  @IsEnum(["audio", "canvas"])
+  type: "audio" | "canvas";
 }

@@ -1,0 +1,33 @@
+{
+  "name": "@aksai/queue",
+  "version": "1.0.0",
+  "description": "Queue package for Aksai project",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "commonjs",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "prepack": "rm -rf aksai-queue-*.tgz && npm run build"
+  },
+  "dependencies": {
+    "@nestjs/config": "^12.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "dotenv": "^18.0.5",
+    "prettier": "^3.9.6",
+    "prisma": "^7.10.0",
+    "typescript": "^5.9.0"
+  },
+  "author": "Kylym"
+}
