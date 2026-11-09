@@ -1,7 +1,8 @@
-import { Controller, Get, Query, Req } from "@nestjs/common";
+import { Controller, Get, Param, Query, Req } from "@nestjs/common";
 import { TrackService } from "./track.service";
-import { GetTrackDataDto } from "./dto/track-data.dto";
-import { GetSignedUrlDto } from "./dto/generate-url.dto";
+import { GetTrackDataDto } from "./dto/get-track-data.dto";
+import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
+import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
 
 @Controller("track")
 export class TrackController {
@@ -15,5 +16,10 @@ export class TrackController {
   @Get("signedUrl")
   getSignedUrl(@Query() query: GetSignedUrlDto) {
     return this.trackService.getSignedUrl(query);
+  }
+
+  @Get(":trackEid/related")
+  getRelatedTracks(@Param() param: GetRelatedTracksDto) {
+    return this.trackService.getRelatedTracks(param);
   }
 }

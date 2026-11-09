@@ -1,3 +1,4 @@
+import { TrackContentType } from "@/common/types/common.types";
 import { IsEnum, IsNotEmpty, Matches } from "class-validator";
 
 export class GetSignedUrlDto {
@@ -6,6 +7,6 @@ export class GetSignedUrlDto {
   eid: string;
 
   @IsNotEmpty()
-  @IsEnum(["AUDIO", "CANVAS"])
-  type: "AUDIO" | "CANVAS";
+  @IsEnum(TrackContentType)
+  type: TrackContentType;
 }
