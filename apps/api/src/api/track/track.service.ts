@@ -110,8 +110,7 @@ export class TrackService {
         return {
           eid,
           status: "PROCESSING",
-          message:
-            "Track has been queued for download. Please try again later.",
+          message: "Track has been queued. Please try again later.",
           signedUrl: null,
         };
       }
