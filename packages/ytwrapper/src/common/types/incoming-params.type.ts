@@ -7,7 +7,7 @@ export interface GetTrackDataParams {
   eid: string;
 }
 
-export interface GetMixTracksParams {
-  playlistUrl: string;
+export interface GetTrackFromRelatedParam {
+  eid: string;
   limit?: number;
 }

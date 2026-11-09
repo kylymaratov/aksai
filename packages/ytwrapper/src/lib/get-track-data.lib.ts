@@ -1,7 +1,4 @@
-import {
-  BASE_YT_URL,
-  DEFAULT_YT_ARGS,
-} from "../common/constants/youtube.constant";
+import { BASE_YT_URL } from "../common/constants/youtube.constant";
 import { spawnCmd } from "../sys/process-wrapper.sys";
 import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
@@ -11,7 +8,11 @@ const getTrackDataArgs = (id: string) => [
   "--print",
   "%(.{id,title,raw_title,channel,uploader,description,duration,view_count,tags,categories,track,artist,album,release_date,genre,genres,channel_is_verified,thumbnail,webpage_url})j",
   `${BASE_YT_URL}${id}`,
-  ...DEFAULT_YT_ARGS,
+  "--no-playlist",
+  "--no-check-certificate",
+  "--quiet",
+  "--no-warnings",
+  "--ignore-errors",
 ];
 
 export async function getTrackData(
