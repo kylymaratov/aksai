@@ -39,8 +39,6 @@ export async function getTracksFromRelated(
       })
       .filter(Boolean);
 
-    console.log(parsedOutputs);
-
     const tracks = normalizeTrackData(parsedOutputs);
 
     return tracks.filter((track) => track.eid !== params.eid);
