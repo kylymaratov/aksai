@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ApiModule } from "./api/api.module";
 import { ConfigModule } from "@nestjs/config";
-import { PrismaModule } from "@aksai/database";
+import { PrismaModule, RedisModule } from "@aksai/database";
 
 @Module({
   imports: [
@@ -10,6 +10,7 @@ import { PrismaModule } from "@aksai/database";
     }),
     ApiModule,
     PrismaModule,
+    RedisModule,
   ],
 })
 export class AppModule {}

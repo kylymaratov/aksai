@@ -8,6 +8,7 @@ import { RawTrack } from "@aksai/common";
 import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
 import { TrackContentType } from "@/common/types/common.types";
+import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
 
 @Injectable()
 export class TrackService {
@@ -297,6 +298,32 @@ export class TrackService {
       this.logger.error(
         `Failed to get related tracks for EID: ${trackEid}, error: ${error}`,
       );
+      throw error;
+    }
+  }
+
+  async getRandomTracks(query: GetRandomTracksDto) {
+    const { limit = 10 } = query;
+
+    try {
+      const tracks = await this.prisma.$queryRaw`
+      SELECT 
+        t.id, 
+        t.eid,
+        json_build_object(
+          'title', m.title,
+          'artist', m.artist,
+          'thumbnail', m.thumbnail
+        ) as metadata
+      FROM "Track" t
+      LEFT JOIN "TrackMetadata" m ON m."trackId" = t.id
+      ORDER BY RANDOM() 
+      LIMIT ${limit};
+    `;
+
+      return tracks;
+    } catch (error) {
+      this.logger.error("Failed to fetch random tracks", error);
       throw error;
     }
   }

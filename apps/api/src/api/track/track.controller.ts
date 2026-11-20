@@ -3,6 +3,7 @@ import { TrackService } from "./track.service";
 import { GetTrackDataDto } from "./dto/get-track-data.dto";
 import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
+import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
 
 @Controller("track")
 export class TrackController {
@@ -21,5 +22,10 @@ export class TrackController {
   @Get(":trackEid/related")
   getRelatedTracks(@Param() param: GetRelatedTracksDto) {
     return this.trackService.getRelatedTracks(param);
+  }
+
+  @Get("random")
+  getRandomTracks(@Query() query: GetRandomTracksDto) {
+    return this.trackService.getRandomTracks(query);
   }
 }
