@@ -31,6 +31,14 @@ enum DeviceType {
   OTHER
 }
 
+model Guest {
+  id        String @id @default(cuid())
+  visitorId String @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model User {
   id       String @id @default(cuid())
   email    String @unique
@@ -40,38 +48,20 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  @@index([email])
-}
-
-model Guest {
-  id        String @id @default(cuid())
-  visitorId String @unique
-
-  sessions Session[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([visitorId])
 }
 
 model Session {
-  sessionId    String     @id @default(cuid())
-  userAgent    String
-  deviceType   DeviceType
-  sessionToken String
+  sessionId  String     @id @default(cuid())
+  userAgent  String
+  deviceType DeviceType
 
-  userId  String?
-  guestId String?
+  refreshTokenHash String @unique
 
-  user  User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  guest Guest? @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  @@index([sessionId])
 }
 
 model Track {
