@@ -1,3 +1,5 @@
-export interface UserTokenData {
+export interface GenerateToken {
   email?: string;
 }
+
+export type UserType = "user" | "guest";

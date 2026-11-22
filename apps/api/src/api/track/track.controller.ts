@@ -1,10 +1,12 @@
-import { Controller, Get, Param, Query, Req } from "@nestjs/common";
+import { Controller, Get, Param, Query, Req, UseGuards } from "@nestjs/common";
 import { TrackService } from "./track.service";
 import { GetTrackDataDto } from "./dto/get-track-data.dto";
 import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
 import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
+import { GuestGuard } from "@/common/guards/guest.guard";
 
+@UseGuards(GuestGuard)
 @Controller("track")
 export class TrackController {
   constructor(private readonly trackService: TrackService) {}

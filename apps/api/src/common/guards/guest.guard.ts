@@ -1,8 +1,26 @@
-import { CanActivate, Injectable } from "@nestjs/common";
+import { PrismaService } from "@aksai/database";
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { Request } from "express";
 
 @Injectable()
 export class GuestGuard implements CanActivate {
-  canActivate() {
-    return false;
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest<Request>();
+
+    const visitorId = req.headers["visitorid"] as string;
+
+    const guest = await this.prisma.guest.findUnique({ where: { visitorId } });
+
+    if (!guest)
+      throw new UnauthorizedException(`Guest ${visitorId} not registered`);
+
+    return true;
   }
 }
