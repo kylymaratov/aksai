@@ -109,13 +109,13 @@ export function ScreenManager() {
       </div>
 
       <div className="hidden lg:flex w-screen h-screen overflow-hidden bg-zinc-950 p-4 gap-4">
-        <div className="w-80 h-full shrink-0 bg-zinc-900/50 border border-zinc-800/60 rounded-2xl overflow-y-auto shadow-xl">
+        <div className="w-80 h-full shrink-0 bg-zinc-900/50 border border-zinc-800/60 rounded-3xl overflow-y-auto shadow-xl">
           <ProfileScreen />
         </div>
-        <div className="flex-1 h-full bg-zinc-900/80 border border-zinc-800/80 rounded-2xl overflow-y-auto shadow-2xl relative">
+        <div className="flex-1 h-full bg-zinc-900/80 border border-zinc-800/80 rounded-3xl overflow-y-auto shadow-2xl relative">
           <PlayerScreen />
         </div>
-        <div className="w-96 h-full shrink-0 bg-zinc-900/50 border border-zinc-800/60 rounded-2xl overflow-y-auto shadow-xl">
+        <div className="w-96 h-full shrink-0 bg-zinc-900/50 border border-zinc-800/60 rounded-3xl overflow-y-auto shadow-xl">
           <SharedScreen />
         </div>
       </div>
