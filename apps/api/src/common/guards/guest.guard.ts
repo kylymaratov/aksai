@@ -16,6 +16,9 @@ export class GuestGuard implements CanActivate {
 
     const visitorId = req.headers["visitorid"] as string;
 
+    if (typeof visitorId !== "string")
+      throw new UnauthorizedException(`VisitorId required`);
+
     const guest = await this.prisma.guest.findUnique({ where: { visitorId } });
 
     if (!guest)

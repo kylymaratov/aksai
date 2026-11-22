@@ -1,6 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ApiModule } from "./api/api.module";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import { PrismaModule, RedisModule } from "@aksai/database";
 
 @Module({
