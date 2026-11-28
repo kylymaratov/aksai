@@ -3,7 +3,6 @@ import { SearchService } from "./search.service";
 import { SearchTrackDto } from "./dto/saetch-track.dto";
 import { GuestGuard } from "@/common/guards/guest.guard";
 
-@UseGuards(GuestGuard)
 @Controller("search")
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}

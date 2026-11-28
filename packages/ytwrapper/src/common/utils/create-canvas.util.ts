@@ -2,8 +2,8 @@ import { rm } from "node:fs/promises";
 import { runChildProccess } from "../../sys/process-wrapper.sys";
 
 const CLIP_DURATION = 5;
-const CLIPS_COUNT = 8;
-const CANVAS_DURATION = CLIP_DURATION * CLIPS_COUNT;
+const CLIPS_COUNT = 12;
+const CANVAS_DURATION = 60;
 const MIN_GAP = 1;
 
 export const createCanvas = async (filePath: string, tempFilePath: string) => {
@@ -28,11 +28,11 @@ export const createCanvas = async (filePath: string, tempFilePath: string) => {
     const { stdout } = await probeDone;
     const duration = Number(stdout.trim());
 
-    if (
-      !Number.isFinite(duration) ||
-      duration < CLIPS_COUNT * CLIP_DURATION + (CLIPS_COUNT - 1) * MIN_GAP
-    ) {
-      throw new Error("Source video is too short for canvas generation");
+    const MIN_SOURCE_DURATION =
+      CLIPS_COUNT * CLIP_DURATION + (CLIPS_COUNT - 1) * MIN_GAP;
+
+    if (!Number.isFinite(duration) || duration < MIN_SOURCE_DURATION) {
+      throw new Error(`Source video is too short for canvas generation`);
     }
 
     const startTimes = generateStartTimes(duration);
@@ -69,15 +69,11 @@ export const createCanvas = async (filePath: string, tempFilePath: string) => {
       "-deadline",
       "realtime",
       "-cpu-used",
-      "8",
+      "6",
+      "-crf",
+      "38",
       "-b:v",
-      "60k",
-      "-minrate",
-      "30k",
-      "-maxrate",
-      "100k",
-      "-bufsize",
-      "200k",
+      "0",
       "-t",
       String(CANVAS_DURATION),
       "-y",

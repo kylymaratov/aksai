@@ -1,4 +1,4 @@
-### Get started
+### Aksai
 
-Aksai is real-time music streaming service.
+Alternative Youtube Music Platform with unique features
  

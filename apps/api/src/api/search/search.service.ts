@@ -21,7 +21,10 @@ export class SearchService {
       const cachedTracks = await this.redis.client.get(cacheKey);
 
       if (cachedTracks) {
-        return this.searchMapper.toSearchMap(query, cachedTracks as any);
+        return this.searchMapper.toSearchMap(
+          query,
+          JSON.parse(cachedTracks) as any,
+        );
       }
 
       const tracks = await searchTrackByName({
