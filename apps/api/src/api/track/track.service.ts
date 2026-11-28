@@ -1,13 +1,12 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { GenerateService } from "@/modules/generate/generate.service";
 import { ConfigService } from "@nestjs/config";
-import { PrismaService } from "@aksai/database";
+import { BullMqService, PrismaService } from "@aksai/database";
 import { GetTrackDataDto } from "./dto/get-track-data.dto";
 import { getTrackData, getTracksFromRelated } from "@aksai/ytwrapper";
 import { RawTrack } from "@aksai/common";
 import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
-import { TrackContentType } from "@/common/types/common.types";
 import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
 
 @Injectable()
@@ -20,12 +19,10 @@ export class TrackService {
     private readonly generate: GenerateService,
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly bullmq: BullMqService,
   ) {}
 
-  private async addTrackDownloadQueue(
-    eid: string,
-    type: TrackContentType,
-  ): Promise<boolean> {
+  private async addTrackDownloadQueue(eid: string): Promise<boolean> {
     try {
       const track = await this.getTrackInfo({ eid }).catch(() => null);
 
@@ -34,27 +31,46 @@ export class TrackService {
         return false;
       }
 
-      await this.prisma.downloadQueue.upsert({
-        where: {
-          trackEid_type: {
-            trackEid: eid,
-            type,
+      const jobId = `track-${eid}`;
+
+      const job = await this.bullmq.get(jobId);
+
+      if (job) {
+        const state = await this.bullmq.getState(jobId);
+
+        if (state?.state === "completed") {
+          return true;
+        }
+
+        if (state?.state === "failed") {
+          await this.bullmq.retry(jobId);
+          return true;
+        }
+
+        return true;
+      }
+
+      await this.bullmq.add(
+        "download-track",
+        { eid },
+        {
+          jobId,
+          attempts: 5,
+          backoff: {
+            type: "exponential",
+            delay: 1000,
           },
+          removeOnComplete: 100,
+          removeOnFail: 500,
         },
-        create: {
-          trackEid: eid,
-          type,
-          status: "PENDING",
-          maxAttempts: 5,
-        },
-        update: {},
-      });
+      );
 
       return true;
     } catch (error) {
       this.logger.error(
-        `Failed to add task type ${type} to queue for EID ${eid}, error: ${error}`,
+        `Failed to add task type to queue for EID ${eid}: ${error}`,
       );
+
       return false;
     }
   }
@@ -63,17 +79,13 @@ export class TrackService {
     const { eid, type } = query;
 
     try {
-      let queueItem = await this.prisma.downloadQueue.findUnique({
-        where: {
-          trackEid_type: {
-            trackEid: eid,
-            type,
-          },
-        },
-      });
+      const jobId = `track-${eid}`;
 
-      if (!queueItem) {
-        const added = await this.addTrackDownloadQueue(eid, type);
+      let job = await this.bullmq.get(jobId);
+
+      if (!job) {
+        const added = await this.addTrackDownloadQueue(eid);
+
         if (!added) {
           throw new NotFoundException(
             "Track not found or invalid YouTube track ID",
@@ -82,50 +94,55 @@ export class TrackService {
 
         return {
           eid,
-          status: "PROCESSING",
-          message: `Track ${type} has been queued. Please try again later.`,
+          status: "pending",
+          message: `Track has been queued. Please try again later.`,
           signedUrl: null,
         };
       }
 
-      if (queueItem.status !== "COMPLETED") {
+      let state = await this.bullmq.getState(jobId);
+
+      if (state?.state === "failed") {
+        await this.bullmq.retry(jobId);
+
         return {
           eid,
-          status: queueItem.status,
-          message: `Media (${type}) is currently ${queueItem.status.toLowerCase()}.`,
+          status: "PENDING",
+          message: `Track has been queued again.`,
           signedUrl: null,
         };
       }
 
-      const s3BaseUrl = this.config.getOrThrow<string>("S3_HOST");
-      let secret = "";
-      let path = "";
-
-      if (type === "AUDIO") {
-        secret = this.config.getOrThrow<string>("TRACK_SIGNED_SECRET");
-        path += "s3/track/listen";
+      if (state?.state !== "completed") {
+        return {
+          eid,
+          status: state?.state.toUpperCase(),
+          message: `Media is currently ${state?.state}.`,
+          signedUrl: null,
+        };
       }
 
-      if (type === "CANVAS") {
-        secret = this.config.getOrThrow<string>("CANVAS_SIGNED_SECRET");
-        path += "s3/canvas/play";
-      }
+      const secret =
+        this.config.getOrThrow<string>("TRACK_SIGNED_SECRET") + eid;
+
+      const path = type === "AUDIO" ? "api/track/play" : "api/canvas/play";
 
       const signedUrl = this.generate.generateSignedUrl(eid, {
-        baseUrl: s3BaseUrl,
+        baseUrl: this.config.getOrThrow<string>("S3_HOST"),
         secret,
         path,
       });
 
       return {
         eid,
-        status: "COMPLETED",
+        status: "completed",
         signedUrl,
       };
     } catch (error) {
       this.logger.error(
-        `Failed generate signed url for trackEid: ${eid}, type: ${type}, error: ${error}`,
+        `Failed generate signed url for trackEid: ${eid}, error: ${error}`,
       );
+
       throw error;
     }
   }

@@ -10,6 +10,9 @@ import { GuestGuard } from "@/common/guards/guest.guard";
 export class TrackController {
   constructor(private readonly trackService: TrackService) {}
 
+  @Get("listen")
+  listenTrack() {}
+
   @Get("metadata")
   getTrackData(@Query() query: GetTrackDataDto) {
     return this.trackService.getTrackInfo(query);
