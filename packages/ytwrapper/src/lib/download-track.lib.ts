@@ -104,7 +104,7 @@ const downloadTrackCanvas = async (
           f.acodec === "none" &&
           f.height === 240,
       )
-      .sort((a, b) => (b.tbr ?? 0) - (a.tbr ?? 0))[0];
+      .sort((a, b) => (a.tbr ?? Infinity) - (b.tbr ?? Infinity))[0];
 
     const downloadPath = `${DEFAULT_DOWNLOAD_PATH}/${param.eid}`;
 
