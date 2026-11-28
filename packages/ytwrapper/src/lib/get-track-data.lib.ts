@@ -1,7 +1,7 @@
-import { BASE_YT_URL } from "../common/constants/youtube.constant";
-import { spawnCmd } from "../sys/process-wrapper.sys";
-import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
+import { BASE_YT_URL } from "../common/constants/youtube.constant";
+import { runChildProccess } from "../sys/process-wrapper.sys";
+import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { GetTrackDataParams } from "../common/types/incoming-params.type";
 
 const getTrackDataArgs = (id: string) => [
@@ -18,18 +18,24 @@ const getTrackDataArgs = (id: string) => [
 export async function getTrackData(
   param: GetTrackDataParams,
 ): Promise<RawTrack> {
-  const { eid } = param;
+  try {
+    const { eid } = param;
 
-  const { done } = spawnCmd("yt-dlp", getTrackDataArgs(eid), {
-    waitDone: true,
-    collectStdout: true,
-  });
+    const args = getTrackDataArgs(eid);
 
-  const { stdout } = await done;
+    const { done } = runChildProccess("yt-dlp", args, {
+      waitDone: true,
+      collectStdout: true,
+    });
 
-  const output = JSON.parse(stdout.trim());
+    const { stdout } = await done;
 
-  const [track] = normalizeTrackData(output);
+    const parsedOutput = JSON.parse(stdout.trim());
 
-  return track;
+    const [track] = normalizeTrackData(parsedOutput);
+
+    return track;
+  } catch (error) {
+    throw error;
+  }
 }

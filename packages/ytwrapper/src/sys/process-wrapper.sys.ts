@@ -7,7 +7,7 @@ import {
 } from "../common/types/process-wrapper.type";
 import { pipeline } from "stream/promises";
 
-export function spawnCmd(
+export function runChildProccess(
   cmd: Command,
   args: string[],
   options: SpawnCmdOptions = {},
@@ -77,8 +77,8 @@ export function spawnCmd(
 }
 
 export async function pipeProcess(
-  source: ReturnType<typeof spawnCmd>,
-  target: ReturnType<typeof spawnCmd>,
+  source: ReturnType<typeof runChildProccess>,
+  target: ReturnType<typeof runChildProccess>,
 ) {
   const killProcesses = () => {
     if (source.child.exitCode === null) source.child.kill();

@@ -17,4 +17,4 @@ export interface SpawnCmdOptions {
   collectStdout?: boolean;
 }
 
-export type Command = "yt-dlp" | "ffmpeg";
+export type Command = "yt-dlp" | "ffmpeg" | "ffprobe";

@@ -1,8 +1,9 @@
+import { RawTrack } from "@aksai/common";
 import { getYtPlaylistUrl } from "../common/constants/youtube.constant";
 import { GetTrackFromRelatedParam } from "../common/types/incoming-params.type";
 import { normalizeTrackData } from "../common/utils/normalize-track.util";
-import { RawTrack } from "@aksai/common";
-import { spawnCmd } from "../sys/process-wrapper.sys";
+import { runChildProccess } from "../sys/process-wrapper.sys";
+import { parsedOutputData } from "../common/utils/parse-output.util";
 
 const getRelatedTracksArgs = (params: GetTrackFromRelatedParam) => [
   getYtPlaylistUrl(params.eid),
@@ -21,23 +22,16 @@ export async function getTracksFromRelated(
   params: GetTrackFromRelatedParam,
 ): Promise<RawTrack[]> {
   try {
-    const { done } = spawnCmd("yt-dlp", getRelatedTracksArgs(params), {
+    const args = getRelatedTracksArgs(params);
+
+    const { done } = runChildProccess("yt-dlp", args, {
       waitDone: true,
       collectStdout: true,
     });
 
     const { stdout } = await done;
 
-    const lines: string[] = stdout.trim().split("\n").filter(Boolean);
-    const parsedOutputs = lines
-      .map((line: string) => {
-        try {
-          return JSON.parse(line);
-        } catch (e) {
-          return null;
-        }
-      })
-      .filter(Boolean);
+    const parsedOutputs = parsedOutputData(stdout);
 
     const tracks = normalizeTrackData(parsedOutputs);
 

@@ -1,7 +1,8 @@
-import { spawnCmd } from "../sys/process-wrapper.sys";
-import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { RawTrack } from "@aksai/common";
+import { normalizeTrackData } from "../common/utils/normalize-track.util";
 import { SearchTracksByNameParams } from "../common/types/incoming-params.type";
+import { runChildProccess } from "../sys/process-wrapper.sys";
+import { parsedOutputData } from "../common/utils/parse-output.util";
 
 const getSearchTrackArgs = (params: SearchTracksByNameParams) => [
   `ytsearch${params.limit ?? 10}:${params.query}`,
@@ -21,15 +22,16 @@ export async function searchTrackByName(
   params: SearchTracksByNameParams,
 ): Promise<RawTrack[]> {
   try {
-    const { done } = spawnCmd("yt-dlp", getSearchTrackArgs(params), {
+    const args = getSearchTrackArgs(params);
+
+    const { done } = runChildProccess("yt-dlp", args, {
       waitDone: true,
       collectStdout: true,
     });
 
     const { stdout } = await done;
 
-    const lines: string[] = stdout.trim().split("\n").filter(Boolean);
-    const parsedOutputs = lines.map((line) => JSON.parse(line));
+    const parsedOutputs = parsedOutputData(stdout);
 
     const tracks = normalizeTrackData(parsedOutputs);
 
