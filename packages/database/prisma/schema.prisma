@@ -12,18 +12,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum DownloadType {
-  AUDIO
-  CANVAS
-}
-
-enum DownloadStatus {
-  PENDING
-  PROCESSING
-  COMPLETED
-  FAILED
-}
-
 enum DeviceType {
   MOBILE
   DESKTOP
@@ -174,26 +162,4 @@ model TrackAudio {
 
   @@unique([trackId, ext])
   @@index([trackId])
-}
-
-model DownloadQueue {
-  id String @id @default(cuid())
-
-  trackEid String
-
-  type        DownloadType
-  status      DownloadStatus @default(PENDING)
-  attempts    Int            @default(0)
-  maxAttempts Int            @default(5)
-  error       String?        @db.VarChar(255)
-
-  startedAt  DateTime?
-  finishedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([trackEid, type])
-  @@index([status, createdAt])
-  @@index([trackEid])
 }
