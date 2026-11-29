@@ -1,5 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { GenerateService } from "@/modules/generate/generate.service";
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { BullMqService, PrismaService } from "@aksai/database";
 import { GetTrackDataDto } from "./dto/get-track-data.dto";
@@ -8,6 +12,8 @@ import { RawTrack } from "@aksai/common";
 import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
 import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
+import { CryptoService } from "@/modules/crypto/crypto.service";
+import { ListenTrackDto } from "./dto/listen-track.dto";
 
 @Injectable()
 export class TrackService {
@@ -16,7 +22,7 @@ export class TrackService {
   private readonly MIN_SIMILIAR_TRACKS = 3;
 
   constructor(
-    private readonly generate: GenerateService,
+    private readonly crypto: CryptoService,
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly bullmq: BullMqService,
@@ -122,12 +128,12 @@ export class TrackService {
         };
       }
 
-      const secret =
-        this.config.getOrThrow<string>("TRACK_SIGNED_SECRET") + eid;
+      const secret = this.config.getOrThrow<string>("SIGNED_URL_SECRET") + eid;
 
-      const path = type === "AUDIO" ? "api/track/play" : "api/canvas/play";
+      const path = type === "AUDIO" ? "api/track/listen" : "api/canvas/play";
 
-      const signedUrl = this.generate.generateSignedUrl(eid, {
+      const signedUrl = this.crypto.doSignedUrl({
+        eid,
         baseUrl: this.config.getOrThrow<string>("S3_HOST"),
         secret,
         path,
@@ -341,6 +347,35 @@ export class TrackService {
       return tracks;
     } catch (error) {
       this.logger.error("Failed to fetch random tracks", error);
+      throw error;
+    }
+  }
+
+  async verifyUrlToListen(query: ListenTrackDto) {
+    try {
+      const track = await this.getTrackInfo({ eid: query.eid });
+
+      if (!track || !track.audio)
+        throw new NotFoundException("Track not found");
+
+      const secret =
+        this.config.getOrThrow<string>("SIGNED_URL_SECRET") + query.eid;
+
+      const isValid = this.crypto.verifySignedUrl({
+        url: new URLSearchParams({
+          eid: query.eid,
+          expires: String(query.expires),
+          token: query.token,
+        }).toString(),
+        secret,
+      });
+
+      if (!isValid) {
+        throw new UnauthorizedException("Invalid or expired link");
+      }
+
+      return track;
+    } catch (error) {
       throw error;
     }
   }

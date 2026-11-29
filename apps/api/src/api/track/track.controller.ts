@@ -5,13 +5,16 @@ import { GetSignedUrlDto } from "./dto/get-signed-url.dto";
 import { GetRelatedTracksDto } from "./dto/get-related-tracks.dto";
 import { GetRandomTracksDto } from "./dto/get-random-tracks.dto";
 import { GuestGuard } from "@/common/guards/guest.guard";
+import { ListenTrackDto } from "./dto/listen-track.dto";
 
 @Controller("track")
 export class TrackController {
   constructor(private readonly trackService: TrackService) {}
 
   @Get("listen")
-  listenTrack() {}
+  async listenTrack(@Query() query: ListenTrackDto) {
+    const track = await this.trackService.verifyUrlToListen(query);
+  }
 
   @Get("metadata")
   getTrackData(@Query() query: GetTrackDataDto) {

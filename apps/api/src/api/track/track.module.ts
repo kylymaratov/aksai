@@ -6,11 +6,11 @@ import {
 } from "@nestjs/common";
 import { TrackService } from "./track.service";
 import { TrackController } from "./track.controller";
-import { GeneratModule } from "../../modules/generate/generate.module";
 import { TrackMiddleware } from "./track.middleware";
+import { CryptoModule } from "@/modules/crypto/crypto.module";
 
 @Module({
-  imports: [GeneratModule],
+  imports: [CryptoModule],
   controllers: [TrackController],
   providers: [TrackService],
 })
