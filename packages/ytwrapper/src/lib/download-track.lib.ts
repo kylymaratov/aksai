@@ -4,7 +4,7 @@ import { ContentFormat } from "../common/types/content-format.type";
 import { DownloadTrackContentParam } from "../common/types/incoming-params.type";
 import { runChildProccess } from "../sys/process-wrapper.sys";
 import { DEFAULT_DOWNLOAD_PATH } from "../common/constants/global.constant";
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { createCanvas } from "../common/utils/create-canvas.util";
 import { checkFile } from "../common/utils/check-file.util";
 
@@ -34,19 +34,27 @@ export const downloadTrack = async (param: DownloadTrackContentParam) => {
     const formats = parsedOutput.formats as ContentFormat[];
 
     switch (param.type) {
-      case TrackContent.AUIDO:
-        await downloadTrackAudio(param, formats);
-        break;
+      case TrackContent.AUDIO: {
+        const audioPath = await downloadTrackAudio(param, formats);
+        return { type: TrackContent.AUDIO, audioPath };
+      }
 
-      case TrackContent.CANVAS:
-        await downloadTrackCanvas(param, formats);
-        break;
-      default:
-        await downloadTrackAudio(param, formats);
-        await downloadTrackCanvas(param, formats);
+      case TrackContent.CANVAS: {
+        const canvasPath = await downloadTrackCanvas(param, formats);
+        return { type: TrackContent.CANVAS, canvasPath };
+      }
+
+      default: {
+        const [audioPath, canvasPath] = await Promise.all([
+          downloadTrackAudio(param, formats),
+          downloadTrackCanvas(param, formats),
+        ]);
+
+        return { type: TrackContent.ALL, audioPath, canvasPath };
+      }
     }
   } catch (error) {
-    console.error(`Download error: ${error}`);
+    throw error;
   }
 };
 
@@ -65,7 +73,7 @@ const downloadTrackAudio = async (
     const filePath = `${downloadPath}/${param.eid}_audio.${bestAudio.ext}`;
     const existsFile = await checkFile(filePath);
 
-    if (existsFile) return;
+    if (existsFile) return filePath;
 
     await mkdir(downloadPath, { recursive: true });
 
@@ -86,6 +94,8 @@ const downloadTrackAudio = async (
     });
 
     await done;
+
+    return filePath;
   } catch (error) {
     throw error;
   }
@@ -116,7 +126,8 @@ const downloadTrackCanvas = async (
     const existsTempFile = await checkFile(tempFilePath);
 
     if (existsTempFile) {
-      return await createCanvas(filePath, tempFilePath);
+      await createCanvas(filePath, tempFilePath);
+      return filePath;
     }
 
     const downloadArgs = [
@@ -137,6 +148,8 @@ const downloadTrackCanvas = async (
     await done;
 
     await createCanvas(filePath, tempFilePath);
+
+    return filePath;
   } catch (error) {
     throw error;
   }
